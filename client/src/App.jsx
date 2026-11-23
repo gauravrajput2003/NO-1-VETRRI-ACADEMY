@@ -8,6 +8,7 @@ import { SocketProvider } from './context/SocketContext';
 import { Button, InstallCard, Skeleton } from './design-system/components';
 import ErrorBoundary from './components/ErrorBoundary';
 import NotificationAcknowledgement from './components/NotificationAcknowledgement';
+import { MotionScrollProvider } from './design-system/MotionSystem';
 
 // ─── Public pages ──────────────────────────────────────────────────────────────
 const Landing = lazy(() => import('./pages/Landing'));
@@ -141,6 +142,7 @@ function AppRoutes() {
 // ─── Root App ─────────────────────────────────────────────────────────────────
 export default function App() {
   return (
+    <MotionScrollProvider>
     <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <SocketProvider>
@@ -168,5 +170,6 @@ export default function App() {
       </SocketProvider>
     </AuthProvider>
     </QueryClientProvider>
+    </MotionScrollProvider>
   );
 }

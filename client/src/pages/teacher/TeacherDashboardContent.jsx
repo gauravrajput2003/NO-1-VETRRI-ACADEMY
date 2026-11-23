@@ -6,10 +6,11 @@ import AnnouncementBanner from '../../components/AnnouncementBanner';
 import LiveClass from './LiveClass';
 import { GrowthCard, PerformanceChart } from '../../design-system/PerformanceVisuals';
 import DashboardMotion from '../../design-system/DashboardMotion';
+import { CountUp } from '../../design-system/MotionSystem';
 
-const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'NA';
+const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'Not scheduled';
 const formatTime = (value) => {
-  if (!value) return 'NA';
+  if (!value) return 'Not assigned';
   if (typeof value === 'string' && /^\d{1,2}:\d{2}$/.test(value)) {
     const [hours, minutes] = value.split(':').map(Number);
     const date = new Date(); date.setHours(hours, minutes, 0, 0);
@@ -26,15 +27,15 @@ export default function TeacherDashboardContent({ user, dash, upcoming, students
   const count = dash?.todayClasses?.length ?? 0;
   const firstSubject = dash?.todayClasses?.[0]?.subject;
   const stats = [
-    { label: 'My Students', value: dash?.totalStudents ?? 0, icon: Users, tone: 'teal', href: '/teacher/students' },
-    { label: "Today's Classes", value: count, icon: Video, tone: 'pink', href: '/teacher/live-class' },
-    { label: 'Pending Corrections', value: dash?.pendingCorrections ?? 0, icon: PencilLine, tone: 'gold', href: '/teacher/exams' },
-    { label: 'Monthly Score', value: performance?.totalScore != null ? `${Number(performance.totalScore).toFixed(1)}/100` : '—', detail: performance ? `${performance.coverage}% evidence coverage` : performanceError ? 'Report unavailable' : 'Awaiting monthly report', icon: Award, tone: 'teal', href: '/teacher/teacher-performance' },
+    { label: 'My Students', value: <CountUp value={dash?.totalStudents ?? 0} />, icon: Users, tone: 'teal', href: '/teacher/students' },
+    { label: "Today's Classes", value: <CountUp value={count} />, icon: Video, tone: 'pink', href: '/teacher/live-class' },
+    { label: 'Pending Corrections', value: <CountUp value={dash?.pendingCorrections ?? 0} />, icon: PencilLine, tone: 'gold', href: '/teacher/exams' },
+    { label: 'Monthly Score', value: performance?.totalScore != null ? <><CountUp value={performance.totalScore} decimals={1} suffix=" / 100" /></> : '—', detail: performance ? `${performance.coverage}% evidence coverage` : performanceError ? 'Report unavailable' : 'Awaiting monthly report', icon: Award, tone: 'teal', href: '/teacher/teacher-performance' },
   ];
   const scoreColumns = [
-    { key: 'student', label: 'Student', render: (score) => score.student?.displayName || score.student?.name || 'NA' },
+    { key: 'student', label: 'Student', render: (score) => score.student?.displayName || score.student?.name || 'Not assigned' },
     { key: 'subject', label: 'Subject' },
-    { key: 'score', label: 'Score', render: (score) => <Badge tone="gold">{score.marksObtained}/{score.maxMarks ?? score.totalMarks ?? 'NA'}</Badge> },
+    { key: 'score', label: 'Score', render: (score) => <Badge tone="gold">{(((Number(score.marksObtained) || 0) / (Number(score.maxMarks ?? score.totalMarks) || 100)) * 100).toFixed(1)} / 100</Badge> },
     { key: 'date', label: 'Date', render: (score) => formatDate(score.examDate || score.createdAt) },
   ];
   return <DashboardMotion>
@@ -52,7 +53,7 @@ export default function TeacherDashboardContent({ user, dash, upcoming, students
         {loading ? <Skeleton /> : !upcoming.length ? <EmptyState icon={CalendarDays} title="No upcoming classes" description="No upcoming classes in the next 7 days." /> : <div className="va-upcoming-list">{upcoming.map((item) => <div key={item._id} className="va-upcoming-item"><div><strong>{item.subject}</strong><p>{item.grade} · {formatDate(item.scheduledDate)}</p></div><div><strong>{formatTime(item.scheduledTime)}</strong><p>{(item.studentIds || item.enrolledStudents || []).length} students</p></div></div>)}</div>}
       </Card>
       <Card title="My Students" action={<Button variant="ghost" href="/teacher/students" linkComponent={Link} trailingIcon={ArrowRight}>View All</Button>}>
-        {loading ? <Skeleton /> : !students.length ? <EmptyState icon={Users} title="No students assigned yet" /> : <div className="va-dashboard-students">{students.map((student, index) => <div className="va-person-cell" key={student._id}><Avatar name={student.displayName || student.name} src={student.profilePic} tone={index % 2 ? 'pink' : 'teal'} /><div><strong>{student.displayName || student.name}</strong><span className="va-secondary va-small">{student.grade || 'NA'}</span></div></div>)}</div>}
+        {loading ? <Skeleton /> : !students.length ? <EmptyState icon={Users} title="No students assigned yet" /> : <div className="va-dashboard-students">{students.map((student, index) => <div className="va-person-cell" key={student._id}><Avatar name={student.displayName || student.name} src={student.profilePic} tone={index % 2 ? 'pink' : 'teal'} /><div><strong>{student.displayName || student.name}</strong><span className="va-secondary va-small">{student.grade || 'Not assigned'}</span></div></div>)}</div>}
       </Card>
     </div>
     <div className="va-dashboard-secondary-grid">

@@ -5,6 +5,7 @@ import {
   FiSend, FiFile, FiMessageCircle, FiCheck, FiCheckCircle,
 } from 'react-icons/fi';
 import { useSocket } from '../../context/SocketContext';
+import Timestamp from '../../design-system/Timestamp';
 import { useAuth } from '../../context/AuthContext';
 import { getConversations, getMessages, sendMessage, markAsRead } from '../../services/api';
 
@@ -230,7 +231,7 @@ export default function StudentChat() {
                     )}
                   </div>
                   <div className={`flex items-center gap-1 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity ${isMine ? 'justify-end' : 'justify-start'}`}>
-                    <span className="text-white/30 text-[10px]">{formatRelative(msg.createdAt)}</span>
+                    <Timestamp value={msg.createdAt} mode="message" className="text-white/30 text-[10px]" />
                     {isMine && (
                       msg.isRead
                         ? <FiCheckCircle size={10} className="text-gold" />

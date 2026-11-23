@@ -24,6 +24,16 @@ export function PageHeader({ eyebrow, title, subtitle, actions, headingLevel = 1
   return <header className="va-page-header"><div>{eyebrow && <p className="va-eyebrow">{eyebrow}</p>}<Heading>{title}</Heading>{subtitle && <p className="va-secondary">{subtitle}</p>}</div>{actions && <div className="va-actions">{actions}</div>}</header>;
 }
 
+export function Section({ title, subtitle, action, children, className, ...props }) {
+  return <section {...props} className={cx('va-section', className)}>
+    {(title || subtitle || action) && <header className="va-section__header">
+      <div>{title && <h2>{title}</h2>}{subtitle && <p className="va-secondary va-small">{subtitle}</p>}</div>
+      {action}
+    </header>}
+    {children}
+  </section>;
+}
+
 export function Card({ title, eyebrow, subtitle, action, children, className, ...props }) {
   return <section {...props} className={cx('va-card', className)}>{(title || action) && <header className="va-card__header"><div>{eyebrow && <p className="va-eyebrow">{eyebrow}</p>}{title && <h2>{title}</h2>}{subtitle && <p className="va-secondary va-small">{subtitle}</p>}</div>{action}</header>}{children}</section>;
 }
@@ -38,6 +48,16 @@ export function Badge({ children, tone = 'gold', dot = false, className }) {
   return <span className={cx('va-badge', `va-tone-${tone}`, className)}>{dot && <span className="va-badge__dot" aria-hidden="true" />}{children}</span>;
 }
 export const StatusPill = Badge;
+
+export function StatusChip({ status = 'open', className }) {
+  const normalized = String(status).toLowerCase();
+  const tone = normalized === 'resolved' ? 'emerald'
+    : normalized === 'answered' || normalized === 'teacher_responded' ? 'gold'
+    : normalized === 'closed' ? 'gray'
+    : 'teal';
+  const label = normalized.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+  return <Badge tone={tone} dot className={cx('va-status-chip', className)}>{label}</Badge>;
+}
 
 export function BrandMark() {
   return <span className="va-brand__mark" role="img" aria-label="No.1 Vettri Academy"><img src={academyLogo} alt="" /></span>;
@@ -143,7 +163,7 @@ export function DataTable({ title, columns, rows, getRowKey = (row) => row.id, s
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
-  return <section className="va-card va-data-table"><div className="va-table-toolbar"><div><p className="va-eyebrow">At a glance</p><h2>{title}</h2></div><div className="va-table-toolbar__filters"><label className="va-search"><Search size={17} aria-hidden="true" /><span className="va-sr-only">{searchPlaceholder}</span><input value={search} placeholder={searchPlaceholder} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>{filters}</div></div><div className="va-table-scroll"><table><caption className="va-sr-only">{caption || title}</caption><thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead><tbody>{loading ? <tr><td colSpan={columns.length}><Skeleton lines={pageSize} /></td></tr> : visible.length ? visible.map((row) => <tr key={getRowKey(row)}>{columns.map((column) => <td key={column.key}>{column.render ? column.render(row) : row[column.key] ?? 'NA'}</td>)}</tr>) : <tr><td colSpan={columns.length}><EmptyState title={emptyTitle} description="Try another search or adjust your filters." /></td></tr>}</tbody></table></div><footer className="va-table-footer"><p className="va-secondary va-small">{filtered.length ? `${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, filtered.length)} of ${filtered.length} records` : '0 records'}</p><div className="va-actions"><IconButton icon={ChevronLeft} label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)} /><span className="va-small">Page {current} of {pages}</span><IconButton icon={ChevronRight} label="Next page" disabled={current === pages} onClick={() => setPage(current + 1)} /></div></footer></section>;
+  return <section className="va-card va-data-table"><div className="va-table-toolbar"><div><p className="va-eyebrow">At a glance</p><h2>{title}</h2></div><div className="va-table-toolbar__filters"><label className="va-search"><Search size={17} aria-hidden="true" /><span className="va-sr-only">{searchPlaceholder}</span><input value={search} placeholder={searchPlaceholder} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>{filters}</div></div><div className="va-table-scroll" data-lenis-prevent><table><caption className="va-sr-only">{caption || title}</caption><thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead><tbody>{loading ? <tr><td colSpan={columns.length}><Skeleton lines={pageSize} /></td></tr> : visible.length ? visible.map((row) => <tr key={getRowKey(row)}>{columns.map((column) => <td key={column.key}>{column.render ? column.render(row) : row[column.key] ?? 'Not assigned'}</td>)}</tr>) : <tr><td colSpan={columns.length}><EmptyState title={emptyTitle} description="Try another search or adjust your filters." /></td></tr>}</tbody></table></div><footer className="va-table-footer"><p className="va-secondary va-small">{filtered.length ? `${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, filtered.length)} of ${filtered.length} records` : '0 records'}</p><div className="va-actions"><IconButton icon={ChevronLeft} label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)} /><span className="va-small">Page {current} of {pages}</span><IconButton icon={ChevronRight} label="Next page" disabled={current === pages} onClick={() => setPage(current + 1)} /></div></footer></section>;
 }
 
 export function ChartCard({ children, legend = [], ...props }) {
@@ -177,7 +197,11 @@ export function Topbar({ title, breadcrumb = [], user, role, onMenu, onNotificat
 }
 
 export function AppShell({ sidebar, topbar, children, collapsed = false, mobileOpen = false, onCloseMenu, wide = false }) {
-  return <div className={cx('va-theme', 'va-shell', collapsed && 'va-shell--collapsed')}><a href="#va-main" className="va-skip-link">Skip to content</a><aside className="va-shell__sidebar">{sidebar}</aside><div className="va-shell__workspace">{topbar}<main id="va-main" className={cx('va-shell__main', wide && 'va-shell__main--wide')} tabIndex={-1}>{children}</main></div><Drawer open={mobileOpen} title="Your academy" onClose={onCloseMenu}><div className="va-mobile-sidebar">{sidebar}</div></Drawer></div>;
+  return <div className={cx('va-theme', 'va-shell', collapsed && 'va-shell--collapsed')}><a href="#va-main" className="va-skip-link">Skip to content</a><aside className="va-shell__sidebar">{sidebar}</aside><div className="va-shell__workspace">{topbar}<main id="va-main" className={cx('va-shell__main', wide && 'va-shell__main--wide')} tabIndex={-1}><PageLayout>{children}</PageLayout></main></div><Drawer open={mobileOpen} title="Your academy" onClose={onCloseMenu}><div className="va-mobile-sidebar">{sidebar}</div></Drawer></div>;
+}
+
+export function PageLayout({ children, className, wide = false }) {
+  return <div className={cx('va-page-layout', wide && 'va-page-layout--wide', className)}>{children}</div>;
 }
 
 export function AuthLayout({ title, subtitle, children, footer }) {

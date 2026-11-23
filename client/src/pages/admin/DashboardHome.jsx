@@ -1,5 +1,6 @@
 import DashboardMotion from '../../design-system/DashboardMotion';
-import { Skeleton, StatCard } from '../../design-system/components';
+import { Button, HeroCard, Skeleton, StatCard } from '../../design-system/components';
+import { CountUp } from '../../design-system/MotionSystem';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -9,7 +10,7 @@ import {
   FiUsers, FiVideo, FiDollarSign, FiCalendar,
   FiArrowRight, FiFileText, FiLink, FiAward,
 } from 'react-icons/fi';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList, Legend } from 'recharts';
 import api from '../../services/api';
 import AnnouncementBanner from '../../components/AnnouncementBanner';
 
@@ -110,20 +111,16 @@ export default function AdminDashboardHome() {
     u?.profilePic || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u?.name || '?')}&backgroundColor=0A1628&textColor=F5A623`;
 
   const statCards = [
-    { label: 'Total Students', value: stats?.totalStudents ?? 0, icon: FiUsers, color: 'text-blue-400', bg: 'bg-blue-500/10', href: '/admin/students' },
-    { label: 'Total Teachers', value: stats?.totalTeachers ?? 0, icon: FiUsers, color: 'text-purple-400', bg: 'bg-purple-500/10', href: '/admin/teachers' },
-    { label: 'Classes Today', value: stats?.classesToday ?? 'Unavailable', icon: FiVideo, color: 'text-green-400', bg: 'bg-green-500/10', href: '/admin/live-monitor' },
-    { label: 'Pending Demos', value: stats?.pendingDemos ?? 'Unavailable', icon: FiCalendar, color: 'text-yellow-400', bg: 'bg-yellow-500/10', href: '/admin/demo-bookings' },
-    { label: 'Pending Leaves', value: stats?.pendingLeaves, icon: FiFileText, color: 'text-red-400', bg: 'bg-red-500/10', href: '/admin/leave' },
+    { label: 'Total Students', value: <CountUp value={stats?.totalStudents ?? 0} />, icon: FiUsers, color: 'text-blue-400', bg: 'bg-blue-500/10', href: '/admin/students' },
+    { label: 'Total Teachers', value: <CountUp value={stats?.totalTeachers ?? 0} />, icon: FiUsers, color: 'text-purple-400', bg: 'bg-purple-500/10', href: '/admin/teachers' },
+    { label: 'Classes Today', value: stats?.classesToday != null ? <CountUp value={stats.classesToday} /> : 'Unavailable', icon: FiVideo, color: 'text-green-400', bg: 'bg-green-500/10', href: '/admin/live-monitor' },
+    { label: 'Pending Demos', value: stats?.pendingDemos != null ? <CountUp value={stats.pendingDemos} /> : 'Unavailable', icon: FiCalendar, color: 'text-yellow-400', bg: 'bg-yellow-500/10', href: '/admin/demo-bookings' },
+    { label: 'Pending Leaves', value: <CountUp value={stats?.pendingLeaves ?? 0} />, icon: FiFileText, color: 'text-red-400', bg: 'bg-red-500/10', href: '/admin/leave' },
   ];
 
   return (
     <DashboardMotion>
-      <div className="va-dashboard-heading"><h1>Admin Dashboard</h1>
-        <p className="text-white/40 text-sm mt-1">
-          {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
-      </div>
+      <HeroCard headingLevel={1} className="va-dashboard-hero" eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Kolkata' })} title="Academy command center" description="Monitor live classes, pending actions, revenue and student activity from one focused view." actions={<Button variant="gold" href="/admin/live-monitor" linkComponent={Link}>Open live monitor</Button>} />
 
       {/* Announcements */}
       <AnnouncementBanner />
@@ -196,7 +193,7 @@ export default function AdminDashboardHome() {
                 </div>
                 <p className="text-white/50 text-sm">{bestTeacher.qualification}</p>
                 <div className="flex items-center gap-2 mt-2">
-                  <span className="badge badge-gold text-sm font-bold">{bestTeacher.score || 0}/100</span>
+                  <span className="badge badge-gold text-sm font-bold">{Number(bestTeacher.score || 0).toFixed(1)} / 100</span>
                   <span className="text-gold text-xs">{new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</span>
                 </div>
               </div>
@@ -225,7 +222,10 @@ export default function AdminDashboardHome() {
                 <YAxis tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} axisLine={false} tickLine={false}
                   tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="amount" fill="#F5A623" radius={[4, 4, 0, 0]} />
+                <Legend iconType="circle" formatter={() => 'Revenue'} wrapperStyle={{ color: '#526f6d', fontSize: 11 }} />
+                <Bar dataKey="amount" fill="#C9A24B" radius={[4, 4, 0, 0]}>
+                  <LabelList dataKey="amount" position="top" formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} fill="#52605f" fontSize={10} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           )}

@@ -38,6 +38,10 @@
 .va-icon-button { display: inline-grid; flex-shrink: 0; place-items: center; width: var(--va-control-height); height: var(--va-control-height); padding: 0; border: 1px solid var(--va-border); border-radius: var(--va-radius-control); background: var(--va-white); color: var(--va-text-secondary); }
 .va-icon-button:hover { color: var(--va-teal-700); border-color: var(--va-teal-600); background: var(--va-teal-100); }
 .va-page-header { display: flex; align-items: center; justify-content: space-between; gap: var(--va-space-6); margin-bottom: var(--va-space-7); }
+.va-section { display: grid; gap: var(--va-space-6); }
+.va-section__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--va-space-4); }
+.va-section__header h2 { font-size: var(--va-font-lg); }
+.va-section__header p { margin-top: var(--va-space-2); }
 .va-page-header h1,.va-page-header h2 { font-size: var(--va-font-xl); }
 .va-page-header .va-eyebrow { color: var(--va-gold-text); margin-bottom: var(--va-space-2); }
 .va-page-header .va-secondary { margin-top: var(--va-space-2); }
@@ -61,6 +65,9 @@ a.va-stat:hover { border-color: var(--va-gold-400); }
 .va-tone-pink { background: var(--va-pink-100); color: var(--va-pink-600); }
 .va-badge { display: inline-flex; align-items: center; gap: var(--va-space-2); padding: var(--va-space-1) var(--va-space-3); border-radius: var(--va-radius-pill); font-size: var(--va-font-xs); font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .va-badge__dot,.va-unread-dot { width: 6px; height: 6px; border-radius: var(--va-radius-pill); background: currentColor; flex-shrink: 0; }
+.va-status-chip.va-tone-emerald { background: var(--va-soft-emerald); color: var(--va-success); }
+.va-status-chip.va-tone-gray { background: #f1f2f2; color: #52605f; }
+.va-badge.va-tone-gray { background: #f1f2f2; color: #52605f; }
 .va-avatar { display: inline-grid; place-items: center; width: var(--va-space-10); height: var(--va-space-10); border-radius: 50%; flex-shrink: 0; overflow: hidden; font-size: var(--va-font-sm); font-weight: 700; }
 .va-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .va-avatar--sm { width: var(--va-space-8); height: var(--va-space-8); font-size: var(--va-font-xs); }
@@ -142,7 +149,7 @@ textarea.va-input { resize: vertical; min-height: 104px; }
 .va-search input::placeholder { color: var(--va-text-secondary); }
 .va-table-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
 .va-data-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--va-font-sm); }
-.va-data-table th { padding: var(--va-space-4) var(--va-space-6); color: var(--va-text-secondary); background: var(--va-ivory); font-size: var(--va-font-xs); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; border-block: 1px solid var(--va-border); }
+.va-data-table th { position: sticky; top: 0; z-index: 2; padding: var(--va-space-4) var(--va-space-6); color: var(--va-text-secondary); background: var(--va-ivory); font-size: var(--va-font-xs); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; border-block: 1px solid var(--va-border); }
 .va-data-table td { padding: var(--va-space-4) var(--va-space-6); border-bottom: 1px solid var(--va-border); vertical-align: middle; white-space: nowrap; }
 .va-data-table tbody tr:last-child td { border-bottom: 0; }
 .va-data-table tbody tr:hover { background: var(--va-ivory); }
@@ -180,7 +187,8 @@ textarea.va-input { resize: vertical; min-height: 104px; }
 .va-install-card strong { font-size: var(--va-font-sm); }
 .va-shell { display: flex; min-height: 100dvh; }
 .va-shell__sidebar { width: var(--va-sidebar-width); position: fixed; inset: 0 auto 0 0; background: var(--va-teal-900); color: var(--va-sidebar-text); z-index: var(--va-z-header); }
-.va-shell__workspace { width: calc(100% - var(--va-sidebar-width)); min-width: 0; margin-left: var(--va-sidebar-width); }
+.va-shell__sidebar { transition: width 260ms cubic-bezier(.34,1.56,.64,1); }
+.va-shell__workspace { width: calc(100% - var(--va-sidebar-width)); min-width: 0; margin-left: var(--va-sidebar-width); transition: width 260ms cubic-bezier(.34,1.56,.64,1), margin-left 260ms cubic-bezier(.34,1.56,.64,1); }
 .va-shell--collapsed .va-shell__sidebar { width: var(--va-sidebar-collapsed); }
 .va-shell--collapsed .va-shell__workspace { margin-left: var(--va-sidebar-collapsed); width: calc(100% - var(--va-sidebar-collapsed)); }
 .va-shell__main { width: 100%; max-width: calc(var(--va-content-width) + var(--va-page-padding) * 2); margin-inline: auto; padding: var(--va-space-8) var(--va-page-padding) var(--va-space-12); }

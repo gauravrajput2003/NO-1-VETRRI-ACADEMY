@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Award, BarChart3, Bell, BookOpen, CalendarDays, Clock3, FileText, Home, Library, LifeBuoy, MessageCircle, Play, Settings2, ShieldCheck, UserRound, Users, Video, Wallet } from 'lucide-react';
+import { Award, BarChart3, Bell, BookOpen, CalendarDays, Clock3, Download, FileText, Home, Library, LifeBuoy, Megaphone, MessageCircle, Play, Settings2, ShieldCheck, UserRound, Users, Video, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from '../components/NotificationBell';
 import VettriAIButton from '../components/VettriAIButton';
@@ -10,10 +10,10 @@ import './portal.css';
 const iconFor = (href) => {
   const key = href.split('/').pop();
   return ({ dashboard: Home, 'live-class': Video, 'live-monitor': Video, classes: CalendarDays, schedule: Clock3, training: Play,
-    students: Users, teachers: Users, materials: BookOpen, library: Library, downloads: BookOpen, 'pdf-analytics': BarChart3,
+    students: Users, teachers: Users, materials: BookOpen, library: Library, downloads: Download, 'pdf-analytics': BarChart3,
     exams: FileText, scores: BarChart3, progress: BarChart3, attendance: CalendarDays, chat: MessageCircle, messages: MessageCircle,
     support: LifeBuoy, doubts: MessageCircle, salary: Wallet, salaries: Wallet, fees: Wallet, grading: Award, 'teacher-performance': Award,
-    profile: UserRound, permissions: Settings2, 'password-requests': ShieldCheck, notifications: Bell, announcements: Bell,
+    profile: UserRound, permissions: Settings2, 'password-requests': ShieldCheck, notifications: Bell, announcements: Megaphone,
   })[key] || FileText;
 };
 const order = ['Overview', 'Students', 'Resources', 'Community', 'Finance', 'Management', 'Account'];
@@ -32,9 +32,12 @@ export default function PortalShell({ role, links, children, mobileNav }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('va-sidebar-collapsed') === 'true');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    localStorage.setItem('va-sidebar-collapsed', String(collapsed));
+  }, [collapsed]);
   const title = { teacher: 'Teacher Portal', student: 'Student Portal', admin: 'Admin Panel' }[role];
   const groups = order.map((label) => ({ label, items: links.filter((item) => groupFor(item.href) === label).map((item) => ({ ...item, icon: iconFor(item.href) })) })).filter((group) => group.items.length);
   const studentGroup = groups.find((group) => group.label === 'Students');

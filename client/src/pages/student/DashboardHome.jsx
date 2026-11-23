@@ -1,5 +1,6 @@
 import DashboardMotion from '../../design-system/DashboardMotion';
-import { StatCard } from '../../design-system/components';
+import { Button, HeroCard, StatCard } from '../../design-system/components';
+import { CountUp } from '../../design-system/MotionSystem';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -124,28 +125,28 @@ export default function StudentDashboardHome() {
   const stats = [
     {
       label: 'Attendance %',
-      value: dashStats?.attendancePercent ? `${dashStats.attendancePercent}%` : '—',
+      value: dashStats?.attendancePercent ? <><CountUp value={dashStats.attendancePercent} decimals={1} suffix="%" /></> : '—',
       icon: FiCalendar,
       color: 'text-blue-400',
       bg: 'bg-blue-500/10',
     },
     {
       label: 'Classes This Month',
-      value: dashStats?.classesThisMonth ?? '—',
+      value: dashStats?.classesThisMonth != null ? <CountUp value={dashStats.classesThisMonth} /> : '—',
       icon: FiVideoOff,
       color: 'text-green-400',
       bg: 'bg-green-500/10',
     },
     {
       label: 'Avg Score',
-      value: dashStats?.avgScore ? `${dashStats.avgScore}%` : '—',
+      value: dashStats?.avgScore ? <><CountUp value={dashStats.avgScore} decimals={1} suffix=" / 100" /></> : '—',
       icon: FiTrendingUp,
       color: 'text-purple-400',
       bg: 'bg-purple-500/10',
     },
     {
       label: 'Current Streak',
-      value: dashStats?.currentStreak ? `${dashStats.currentStreak} days` : '—',
+      value: dashStats?.currentStreak ? <><CountUp value={dashStats.currentStreak} suffix=" days" /></> : '—',
       icon: ({ className, size }) => <span className={className} style={{ fontSize: size }}>🔥</span>,
       color: 'text-gold',
       bg: 'bg-gold/10',
@@ -168,13 +169,7 @@ export default function StudentDashboardHome() {
   return (
     <DashboardMotion>
       {/* Greeting */}
-      <div className="va-dashboard-heading"><h1>
-          Welcome back, {user?.displayName || user?.name?.split(' ')[0] || 'Student'}
-        </h1>
-        <p className="text-white/40 text-sm mt-1">
-          {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
-      </div>
+      <HeroCard className="va-dashboard-hero" eyebrow="Good to see you" title={`Welcome back, ${user?.displayName || user?.name?.split(' ')[0] || 'Student'}`} description={todayClass ? `Today's class: ${todayClass.subject || todayClass.title || 'Scheduled class'} · ${formatTime(todayClass.scheduledTime)}` : upcoming[0] ? `No class today. Next class: ${upcoming[0].subject} · ${formatDate(upcoming[0].scheduledDate)} ${formatTime(upcoming[0].scheduledTime)}` : 'No class today. Explore your materials and keep learning.'} actions={<Button href={todayClass?.status === 'live' ? '/student/classes' : '/student/classes'} variant="gold">{todayClass ? 'Open today’s class' : 'View classes'}</Button>} />
 
       {/* Stats */}
       <div className="va-dashboard-stats">
@@ -340,11 +335,12 @@ export default function StudentDashboardHome() {
             <div className="space-y-3">
               {recentScores.map((sc) => {
                 const pct = Math.round((sc.marksObtained / (sc.maxMarks ?? sc.totalMarks ?? 100)) * 100);
+                const scoreText = `${((Number(sc.marksObtained) / Number(sc.maxMarks ?? sc.totalMarks ?? 100)) * 100).toFixed(1)} / 100`;
                 return (
                   <div key={sc._id} className="p-3 bg-white/5 rounded-xl border border-white/5">
                     <div className="flex items-center justify-between mb-1">
                       <p className="text-white text-sm font-medium">{sc.subject}</p>
-                      <span className={`badge ${pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-gold' : 'badge-red'}`}>{pct}%</span>
+                      <span className={`badge ${pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-gold' : 'badge-red'}`}>{scoreText}</span>
                     </div>
                     <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                       <div className={`h-full rounded-full ${pct >= 75 ? 'bg-green-500' : pct >= 50 ? 'bg-gold' : 'bg-red-500'}`} style={{ width: `${pct}%` }} />

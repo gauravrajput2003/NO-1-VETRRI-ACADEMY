@@ -286,7 +286,7 @@ function TeacherClassCard({ cls, onUpdate }) {
       <div className="flex items-start justify-between mb-4">
         <div>
           <div className="va-class-tags">
-            <Badge tone="gold">{cls.course || 'NA'}</Badge>
+            <Badge tone="gold">{cls.course || 'Not assigned'}</Badge>
             <Badge tone="teal">Grade {cls.grade}</Badge>
           </div>
           <h3 className="text-white font-bold text-lg">{cls.subject}</h3>

@@ -1,7 +1,56 @@
 /* Adoption boundary: new shared chrome + readable legacy pages. Overrides are
    scoped to authenticated portal shells; public pages and API state are untouched. */
 .va-portal { background: var(--va-ivory); color: var(--va-text); font-family: var(--va-font-body); min-height: 100dvh; }
-.va-portal .va-shell__main { padding: var(--va-space-2) clamp(16px,2vw,32px) var(--va-space-12); max-width: none; }
+.va-page-layout { display: grid; gap: var(--va-space-8); min-width: 0; }
+.va-page-layout--wide { max-width: var(--va-content-wide); margin-inline: auto; }
+.va-portal .va-shell__main { width: min(100%, 1440px); max-width: none; margin-inline: auto; padding: 32px 32px 64px; }
+.va-portal .va-page-header { margin-bottom: 24px; }
+.va-portal .va-card { padding: 24px; }
+.va-portal .va-dashboard-stack { gap: 32px; }
+@media (max-width: 767px) {
+  .va-portal .va-shell__main { padding: 24px 24px 96px; }
+  .va-portal .va-dashboard-stack { gap: 24px; }
+}
+@media (min-width: 1200px) {
+  .va-portal .va-shell__main { padding-inline: 40px; }
+}
+.va-student-directory { padding: 0; overflow: hidden; }
+.va-scroll-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 999; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, var(--va-gold-400), var(--va-teal-600), var(--va-pink-500)); }
+.va-student-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 160px 160px auto auto; align-items: center; gap: var(--va-space-3); padding: var(--va-space-6); border-bottom: 1px solid var(--va-border); }
+.va-student-toolbar .va-input { width: 100%; }
+.va-student-view-toggle { display: flex; gap: var(--va-space-1); }
+.va-student-view-toggle .va-icon-button.is-active { background: var(--va-teal-100); color: var(--va-teal-700); border-color: var(--va-teal-600); }
+.va-student-table-scroll { overflow-x: auto; max-width: 100%; }
+.va-student-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.va-student-table thead th { position: sticky; top: 0; z-index: 2; height: 48px; padding: 12px 16px; background: var(--va-ivory); color: var(--va-text-secondary); font-size: 11px; text-align: left; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--va-border); }
+.va-student-table th:nth-child(1) { width: 270px; } .va-student-table th:nth-child(2) { width: 110px; } .va-student-table th:nth-child(3) { width: 110px; } .va-student-table th:nth-child(4) { width: 150px; } .va-student-table th:nth-child(5) { width: 150px; } .va-student-table th:nth-child(6) { width: 130px; }
+.va-student-table tbody td { height: 64px; padding: 8px 16px; border-bottom: 1px solid var(--va-border); font-size: 13px; vertical-align: middle; }
+.va-student-table tbody tr:hover { background: var(--va-ivory); }
+.va-student-table tbody tr:last-child td { border-bottom: 0; }
+.va-student-table .va-person-cell > div { min-width: 0; display: grid; gap: 2px; }
+.va-student-table .va-person-cell span { color: var(--va-text-secondary); font-size: 11px; }
+.va-student-mini-progress { display: grid; gap: 6px; min-width: 120px; }
+.va-student-mini-progress span { color: var(--va-text-secondary); font-size: 11px; }
+.va-student-mini-progress div,.va-student-card__performance div { height: 5px; overflow: hidden; border-radius: 999px; background: var(--va-teal-100); }
+.va-student-mini-progress i,.va-student-card__performance i { display: block; height: 100%; border-radius: inherit; background: var(--va-emerald); }
+.va-student-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--va-space-4); padding: 24px; }
+.va-student-card { display: grid; gap: 16px; min-width: 0; padding: 20px; border: 1px solid var(--va-border); border-radius: var(--va-radius-lg); background: var(--va-white); }
+.va-student-card__identity { display: flex; align-items: center; gap: 12px; }
+.va-student-card__identity > div { display: grid; gap: 2px; min-width: 0; }
+.va-student-card__identity span { color: var(--va-text-secondary); font-size: 12px; }
+.va-student-card__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.va-student-card__performance { display: grid; gap: 8px; color: var(--va-text-secondary); font-size: 12px; }
+.va-student-card footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--va-border); padding-top: 12px; }
+.va-student-card footer > span { color: var(--va-text-secondary); font-size: 11px; }
+@media (max-width: 1100px) { .va-student-toolbar { grid-template-columns: minmax(200px, 1fr) 150px 150px auto; } .va-student-view-toggle { grid-column: 4; } }
+@media (max-width: 767px) {
+  .va-student-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 16px; }
+  .va-student-toolbar .va-search { grid-column: 1 / -1; }
+  .va-student-toolbar .va-button { grid-column: 1 / -1; }
+  .va-student-view-toggle { grid-column: 1 / -1; justify-content: flex-end; }
+  .va-student-table-scroll { display: none; }
+  .va-student-cards { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+}
 .va-portal .va-topbar { border-bottom: 0; }
 .va-portal .va-topbar__title > span { color: var(--va-text-secondary); font-size: var(--va-font-sm); font-weight: 400; }
 .va-topbar__identity { font-size: var(--va-font-base); color: var(--va-text); font-weight: 600; }
@@ -75,6 +124,13 @@
 .va-portal .academic p { color: var(--va-text-secondary); }
 .va-portal .academic-header p { color: var(--va-white); }
 .va-dashboard-hero { min-height: 220px; }
+.va-dashboard-hero::before { content: ''; position: absolute; inset: -35%; background: radial-gradient(circle at 20% 30%, rgb(212 177 95 / 16%), transparent 24%), radial-gradient(circle at 78% 20%, rgb(232 84 138 / 14%), transparent 22%), radial-gradient(circle at 62% 78%, rgb(22 128 111 / 28%), transparent 26%); animation: va-hero-mesh 12s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes va-hero-mesh { from { transform: translate3d(-1%, -1%, 0) scale(1); } to { transform: translate3d(2%, 1%, 0) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) {
+  .va-dashboard-hero::before { animation: none; }
+  .va-scroll-progress { display: none; }
+  .va-shell__sidebar,.va-shell__workspace { transition: none; }
+}
 .va-hero__actions-aside { position: relative; display: flex; align-self: flex-end; flex-wrap: wrap; gap: var(--va-space-3); z-index: 1; flex-shrink: 0; }
 .va-dashboard-hero .va-hero__content { max-width: 650px; }
 .va-dashboard-hero h1 { font-size: var(--va-font-display); }

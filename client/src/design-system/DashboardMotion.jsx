@@ -11,8 +11,16 @@ export default function DashboardMotion({ children }) {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
+        gsap.fromTo('.va-dashboard-stats > *', { y: 16, opacity: 0 }, {
+          y: 0,
+          opacity: 1,
+          duration: reducedMotion ? 0 : 0.55,
+          ease: 'power3.out',
+          stagger: reducedMotion ? 0 : 0.06,
+          scrollTrigger: { trigger: '.va-dashboard-stats', start: 'top 92%', once: true },
+        });
         gsap.utils.toArray('.va-dashboard-secondary-grid > *, .va-dashboard-insights > *, [data-dashboard-reveal]').forEach(element => {
-          gsap.fromTo(element, { y: 18 }, { y: 0, duration: .55, ease: 'power2.out', scrollTrigger: { trigger: element, start: 'top 94%', once: true } });
+          gsap.fromTo(element, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: 'power3.out', scrollTrigger: { trigger: element, start: 'top 94%', once: true } });
         });
       }, root);
       return () => context.revert();
