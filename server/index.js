@@ -117,6 +117,10 @@ app.use(require('./services/adminDashboardCache').invalidateAfterWrite);
 app.use('/api/auth', authRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/teacher', teacherRoutes);
+// Notes store (separate student accounts; admin routes must be mounted before /api/admin)
+app.use('/api/notes', require('./routes/notesRoutes'));
+app.use('/api/note-orders', require('./routes/noteOrderRoutes'));
+app.use('/api/admin/notes', require('./routes/notesAdminRoutes'));
 app.use('/api/admin', adminRoutes);
 app.use('/api/enquiries', enquiryRoutes);
 app.use('/api/classes', classRoutes);
@@ -387,6 +391,7 @@ const startCronJobs = () => {
     require('./jobs/teacherPerformance').startTeacherPerformanceJob();
     require('./jobs/announcementRetention').startAnnouncementRetentionJob();
     require('./jobs/passwordRecovery').startPasswordRecoveryJob();
+    require('./jobs/notesScreenshotCleanup').startNotesScreenshotCleanupJob();
     startWeeklyTopPerformerJob();
     startClassReminderJob(io);
     startFeeReminderJob(io);

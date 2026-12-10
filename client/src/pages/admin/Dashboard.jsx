@@ -4,7 +4,8 @@ import Profile from '../student/Profile';
 import Downloads from '../common/Downloads';
 import Exams from '../academic/Exams';
 import AcademicReports from '../academic/Reports';
-import { lazy, useEffect } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import PortalShell from '../../design-system/PortalShell';
 import { useAuth } from '../../context/AuthContext';
@@ -41,6 +42,11 @@ import Doubts from '../common/Doubts';
 import PortalNotFound from '../../components/PortalNotFound';
 import SalaryManagement from './SalaryManagement';
 import MaterialLibrary from './MaterialLibrary';
+import NotesClass10 from './NotesClass10';
+import NotesClass12 from './NotesClass12';
+import NotesOrders from './NotesOrders';
+import NotesSettings from './NotesSettings';
+import { adminPendingCount } from '../../services/notesAdminApi';
 const PdfReader = lazy(() => import('../student/PdfReader'));
 
 const LINKS = [
@@ -69,6 +75,10 @@ const LINKS = [
   { href: '/admin/password-requests', label: 'Password Requests', icon: FiShield },
   { href: '/admin/material-review', label: 'Material Review', icon: FiBook },
   { href: '/admin/library', label: 'Material Library', icon: FiBook },
+  { href: '/admin/notes/class-10', label: 'Class 10 Notes', icon: FiBook },
+  { href: '/admin/notes/class-12', label: 'Class 12 Notes', icon: FiBook },
+  { href: '/admin/orders', label: 'Notes Orders', icon: FiDollarSign },
+  { href: '/admin/notes-settings', label: 'Notes Settings', icon: FiSettings },
   { href: '/admin/permissions', label: 'Permissions', icon: FiSettings },
   { href: '/admin/login-logs', label: 'Login Logs', icon: FiGrid },
   { href: '/admin/grading', label: 'Teacher Grading', icon: FiAward },
@@ -120,6 +130,9 @@ function FiCalendar({ size, className }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const { socket } = useSocket();
+  // Pending notes payments waiting for verification (badge in the sidebar).
+  const pending = useQuery({ queryKey: ['notes-admin', 'pending-count'], queryFn: adminPendingCount, refetchInterval: 60000, staleTime: 30000, select: (d) => d.count });
+  const links = useMemo(() => LINKS.map((link) => (link.href === '/admin/orders' ? { ...link, badge: pending.data || 0 } : link)), [pending.data]);
 
   // Admin joins monitor room for real-time updates
   useEffect(() => {
@@ -127,7 +140,7 @@ export default function AdminDashboard() {
     socket.emit('admin:join-monitor');
   }, [socket]);
 
-  return <PortalShell role="admin" links={LINKS} mobileNav={<MobileNav />} >
+  return <PortalShell role="admin" links={links} mobileNav={<MobileNav />} >
     <div className="print-header px-6 pt-4">
           <h1>No.1 Vettri Academy — Admin Report</h1>
           <p>Tamil Nadu | +91 9047758389</p>
@@ -157,6 +170,10 @@ export default function AdminDashboard() {
             <Route path="password-requests" element={<PasswordRequests />} />
             <Route path="material-review" element={<MaterialReview />} />
             <Route path="library" element={<MaterialLibrary />} />
+            <Route path="notes/class-10" element={<NotesClass10 />} />
+            <Route path="notes/class-12" element={<NotesClass12 />} />
+            <Route path="orders" element={<NotesOrders />} />
+            <Route path="notes-settings" element={<NotesSettings />} />
             <Route path="materials/pdf/:id" element={<PdfReader />} />
             <Route path="permissions" element={<TeacherPermissions />} />
             <Route path="login-logs" element={<LoginLogs />} />

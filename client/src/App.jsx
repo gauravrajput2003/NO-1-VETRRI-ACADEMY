@@ -12,7 +12,7 @@ import { MotionScrollProvider } from './design-system/MotionSystem';
 
 // ─── Public pages ──────────────────────────────────────────────────────────────
 const Landing = lazy(() => import('./pages/Landing'));
-const NotesHub = lazy(() => import('./pages/NotesHub'));
+const NotesApp = lazy(() => import('./pages/notes/NotesApp'));
 const CbseMathsNotes = lazy(() => import('./pages/CbseMathsNotes'));
 import Login from './pages/auth/Login';
 import StudentSignup from './pages/auth/StudentSignup';
@@ -92,7 +92,7 @@ function AppRoutes() {
     <Routes>
       {/* ── Public ── */}
       <Route path="/" element={<Landing />} />
-      <Route path="/notes" element={<NotesHub />} />
+      <Route path="/notes/*" element={<NotesApp />} />
       <Route path="/notes/cbsemaths" element={<CbseMathsNotes />} />
       <Route path="/login" element={<Login />} />
       <Route path="/login/student" element={<Navigate to="/login" replace />} />

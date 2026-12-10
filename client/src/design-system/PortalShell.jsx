@@ -21,7 +21,7 @@ const groupFor = (href) => {
   const key = href.split('/').pop();
   if (['dashboard', 'live-class', 'live-monitor', 'classes', 'schedule', 'training'].includes(key)) return 'Overview';
   if (['students', 'exams', 'scores', 'attendance', 'chat', 'progress', 'class-marks'].includes(key)) return 'Students';
-  if (['materials', 'downloads', 'pdf-analytics', 'bookmarks', 'notes', 'library', 'material-review'].includes(key)) return 'Resources';
+  if (['materials', 'downloads', 'pdf-analytics', 'bookmarks', 'notes', 'library', 'material-review', 'class-10', 'class-12', 'orders', 'notes-settings'].includes(key)) return 'Resources';
   if (['salary', 'salaries', 'fees'].includes(key)) return 'Finance';
   if (['support', 'doubts', 'notifications', 'announcements', 'messages'].includes(key)) return 'Community';
   if (['profile', 'settings', 'permissions', 'password-requests', 'login-logs'].includes(key)) return 'Account';
