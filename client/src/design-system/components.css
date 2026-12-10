@@ -204,7 +204,7 @@ textarea.va-input { resize: vertical; min-height: 104px; }
 .va-sidebar-user { display: flex; align-items: center; gap: var(--va-space-3); padding: var(--va-space-6); }
 .va-sidebar-user > div { min-width: 0; display: grid; justify-items: start; gap: var(--va-space-2); }
 .va-sidebar-user strong { color: var(--va-white); font-size: var(--va-font-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 150px; white-space: nowrap; }
-.va-sidebar-nav { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--va-sidebar-border) transparent; flex: 1; padding: 0 var(--va-space-4); }
+.va-sidebar-nav { overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--va-sidebar-border) transparent; flex: 1; padding: 0 var(--va-space-4); }
 .va-nav-group { padding-bottom: var(--va-space-5); }
 .va-nav-group > p { color: var(--va-sidebar-muted); text-transform: uppercase; letter-spacing: .15em; font-size: 9px; font-weight: 600; padding: var(--va-space-2) var(--va-space-3); }
 .va-nav-item { display: flex; align-items: center; gap: var(--va-space-3); min-height: var(--va-control-height); padding: var(--va-space-3); margin-bottom: var(--va-space-1); border: 0; border-radius: var(--va-radius-control); color: var(--va-sidebar-text); background: transparent; font-size: var(--va-font-sm); width: 100%; text-align: left; }
