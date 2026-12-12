@@ -307,6 +307,8 @@ const adminSettings = (s) => ({
   whatsappNumber: s.whatsappNumber,
   supportText: s.supportText,
   verificationHours: s.verificationHours,
+  verificationTime: s.verificationTime || '',
+  guaranteeText: s.guaranteeText || '',
 });
 
 const getAdminSettings = async (req, res) => {
@@ -337,6 +339,8 @@ const updateSettings = async (req, res) => {
       $set.whatsappNumber = number;
     }
     if (body.supportText !== undefined) $set.supportText = String(body.supportText).trim().slice(0, 300);
+    if (body.verificationTime !== undefined) $set.verificationTime = String(body.verificationTime).trim().slice(0, 80);
+    if (body.guaranteeText !== undefined) $set.guaranteeText = String(body.guaranteeText).trim().slice(0, 200);
     if (body.verificationHours !== undefined) {
       const hours = Number(body.verificationHours);
       if (!Number.isInteger(hours) || hours < 1 || hours > 168) return fail(res, 400, 'Verification time must be 1 to 168 hours.');

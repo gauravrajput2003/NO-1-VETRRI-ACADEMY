@@ -15,6 +15,9 @@ const notesSettingsSchema = new mongoose.Schema(
     whatsappNumber: { type: String, trim: true, default: '' }, // digits with country code
     supportText: { type: String, trim: true, maxlength: 300, default: '' },
     verificationHours: { type: Number, default: 24, min: 1, max: 168 },
+    // Optional marketing text for the store page. Hidden on the page while empty.
+    verificationTime: { type: String, trim: true, maxlength: 80, default: '' }, // e.g. "within 24 hours"
+    guaranteeText: { type: String, trim: true, maxlength: 200, default: '' },
   },
   { timestamps: true },
 );
