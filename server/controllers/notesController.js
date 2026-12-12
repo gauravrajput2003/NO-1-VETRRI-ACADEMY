@@ -64,6 +64,8 @@ const getPublicSettings = async (req, res) => {
         whatsappNumber: resolveWhatsapp(settings),
         supportText: settings.supportText,
         verificationHours: settings.verificationHours,
+        verificationTime: settings.verificationTime || '',
+        guaranteeText: settings.guaranteeText || '',
         maxPdfMb: maxPdfMb(),
         // Whether checkout is open for a class (a flag, not the amount).
         checkoutOpen: { 10: getPrice(settings, 10) > 0, 12: getPrice(settings, 12) > 0 },

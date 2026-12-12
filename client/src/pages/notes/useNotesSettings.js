@@ -9,5 +9,5 @@ export function useNotesSettings() {
     staleTime: 10 * 60 * 1000,
     select: (payload) => payload.settings,
   });
-  return query.data || { whatsappNumber: '', supportText: '', verificationHours: 24, maxPdfMb: 10, checkoutOpen: {} };
+  return query.data || { whatsappNumber: '', supportText: '', verificationHours: 24, verificationTime: '', guaranteeText: '', maxPdfMb: 10, checkoutOpen: {} };
 }

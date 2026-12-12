@@ -42,30 +42,30 @@
 .ns-error{color:#b3264f;background:#fdecf1;border:1px solid #f5c2d1;border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600;margin:0}
 .ns-ok{color:#0b6b52;background:#e4f4ee;border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600;margin:0}
 
-/* Hero */
-.ns-hero{min-height:620px;padding:56px clamp(20px,6.5vw,120px) 64px;display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:4vw;background:radial-gradient(ellipse at 78% 51%,#e2efea 0,transparent 39%),var(--ns-paper);position:relative}
+/* Hero: sized to sit inside roughly one viewport; the art stacks the badge BELOW the books so nothing overlaps or clips. */
+.ns-hero{min-height:min(calc(100svh - 76px),660px);padding:clamp(28px,4vw,52px) clamp(20px,6.5vw,120px) clamp(36px,4vw,56px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:clamp(20px,4vw,56px);background:radial-gradient(ellipse at 78% 51%,#e2efea 0,transparent 39%),var(--ns-paper);position:relative}
 .ns-hero-copy{max-width:780px;position:relative;z-index:1}
-.ns-hero h1{font-family:'Playfair Display',serif;font-size:clamp(44px,6vw,90px);line-height:1.03;letter-spacing:-.04em;font-weight:600;margin:22px 0 20px}
-.ns-hero h1 em,.ns-section-title h2 em,.ns-checkout h1 em,.ns-narrow h1 em,.ns-account h1 em{font-weight:500;color:var(--ns-pink)}
-.ns-hero-copy>p{max-width:640px;color:#62766f;font-size:clamp(17px,2vw,21px);line-height:1.7;margin:0}
-.ns-hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
-.ns-hero-points{display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;color:#49635e;font-weight:600;font-size:15px}
-.ns-hero-points span{display:inline-flex;align-items:center;gap:8px}
-.ns-hero-points svg{width:18px;height:18px;color:var(--ns-teal)}
-.ns-hero-art{height:480px;position:relative;display:grid;place-items:center}
-.ns-art-halo{position:absolute;width:64%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f6e9c4 0%,#dcefe9 62%,transparent 70%)}
+.ns-hero h1{font-family:'Playfair Display',serif;font-size:clamp(30px,3.5vw,50px);line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:16px 0 16px}
+.ns-hero h1 span,.ns-hero h1 em{display:block}
+.ns-hero h1 em,.ns-section-title h2 em,.ns-value h2 em,.ns-checkout h1 em,.ns-narrow h1 em,.ns-account h1 em{font-weight:500;color:var(--ns-pink)}
+.ns-hero-copy>p{max-width:600px;color:#5c716a;font-size:clamp(16px,1.5vw,19px);line-height:1.65;margin:0}
+.ns-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.ns-hero-points{list-style:none;padding:0;display:flex;gap:10px 18px;flex-wrap:wrap;margin:22px 0 0;color:#3f5a54;font-weight:600;font-size:14.5px}
+.ns-hero-points li{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;background:#fff;border:1px solid var(--ns-line);border-radius:999px}
+.ns-hero-points svg{width:16px;height:16px;color:var(--ns-teal);flex:none}
+.ns-hero-art{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0}
+.ns-hero-stage{position:relative;width:100%;height:clamp(230px,32vw,380px);display:grid;place-items:center}
+.ns-art-halo{position:absolute;width:min(78%,360px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f6e9c4 0%,#dcefe9 62%,transparent 70%)}
 .ns-art-orbit{position:absolute;border:1px dashed #b9cfc8;border-radius:50%}
-.ns-orbit-a{width:78%;aspect-ratio:1}.ns-orbit-b{width:94%;aspect-ratio:1;opacity:.6}
-.ns-hero-book{position:relative;width:min(260px,52%);transform:rotate(-3deg);border-radius:6px;overflow:hidden;box-shadow:0 30px 60px #17413b40,0 6px 14px #17413b30;background:#fff}
+.ns-orbit-a{width:min(88%,410px);aspect-ratio:1}.ns-orbit-b{width:min(104%,480px);aspect-ratio:1;opacity:.5}
+.ns-hero-book{position:relative;width:clamp(120px,15vw,200px);border-radius:6px;overflow:hidden;box-shadow:0 26px 50px #17413b40,0 6px 14px #17413b30;background:#fff;transform:translateX(16%) rotate(3deg)}
 .ns-hero-book img{display:block;width:100%;height:auto}
-.ns-hero-book-back{position:absolute;left:12%;top:14%;transform:rotate(-12deg);width:min(220px,44%);opacity:.92}
-.ns-hero-book:not(.ns-hero-book-back){margin-left:12%;z-index:1}
-.ns-art-note{position:absolute;right:4%;bottom:8%;background:#173d38;color:#fff;border-radius:14px;padding:14px 18px;z-index:2;display:grid;gap:4px}
-.ns-art-note span{font-family:'Playfair Display',serif;font-size:28px;font-weight:700}
-.ns-art-note small{font-size:10px;letter-spacing:.16em;color:#c9dcd6;line-height:1.5}
-.ns-value-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(14px,4vw,58px);padding:22px;background:var(--ns-ink);color:#fff;font-size:13px;font-weight:700;letter-spacing:.08em}
+.ns-hero-book-back{position:absolute;left:50%;top:50%;transform:translate(-92%,-52%) rotate(-9deg);width:clamp(108px,13.5vw,178px);opacity:.95}
+.ns-art-note{display:flex;align-items:center;gap:12px;background:#173d38;color:#fff;border-radius:14px;padding:10px 18px;max-width:100%}
+.ns-art-note span{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;white-space:nowrap}
+.ns-art-note small{font-size:10px;letter-spacing:.14em;color:#c9dcd6;line-height:1.5}
+.ns-value-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px clamp(14px,4vw,58px);padding:20px;background:var(--ns-ink);color:#fff;font-size:13px;font-weight:700;letter-spacing:.08em;text-align:center}
 .ns-value-strip i{color:var(--ns-gold);font-style:normal}
-
 /* Sections */
 .ns-section-title{text-align:center;max-width:760px;margin:0 auto 34px}
 .ns-section-title h2{font-family:'Playfair Display',serif;font-size:clamp(36px,5vw,62px);line-height:1.06;letter-spacing:-.035em;font-weight:600;margin-top:14px}
@@ -226,3 +226,65 @@
   .ns-header-cta span{display:inline}
 }
 @media (prefers-reduced-motion:reduce){.ns-page *{animation:none!important;transition:none!important}}
+
+/* ── Conversion layout additions ───────────────────────────────────────────── */
+.ns-nav-sample{color:var(--ns-teal)!important;position:relative}
+.ns-nav-sample::after{content:'';position:absolute;left:0;right:0;bottom:-5px;height:2px;background:var(--ns-pink);border-radius:2px}
+.ns-footer-wa{color:var(--ns-teal);font-weight:700;text-decoration:underline!important}
+
+.ns-inside{padding:76px clamp(16px,8vw,145px) 40px;background:var(--ns-paper)}
+.ns-section-title p{color:#62766f;font-size:17px;line-height:1.6;margin:14px 0 0}
+.ns-inside-grid{list-style:none;margin:0 auto;padding:0;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.ns-inside-grid li{background:#fff;border:1px solid var(--ns-line);border-radius:16px;padding:22px 20px;display:grid;gap:8px;align-content:start;transition:transform .25s,box-shadow .25s}
+.ns-inside-grid li:hover{transform:translateY(-3px);box-shadow:0 14px 28px #1b3f3a14}
+.ns-inside-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#e2efea;color:var(--ns-teal)}
+.ns-inside-grid li:nth-child(3n+2) .ns-inside-icon{background:#f8e7ed;color:var(--ns-pink)}
+.ns-inside-grid li:nth-child(3n) .ns-inside-icon{background:#fdf1d6;color:#a8741a}
+.ns-inside-grid h3{font-family:'Playfair Display',serif;font-size:20px;line-height:1.2}
+.ns-inside-grid p{margin:0;color:#62766f;line-height:1.55;font-size:15px}
+
+.ns-badge-sample{background:#1a9a6c!important;color:#fff!important;font-weight:800;letter-spacing:.02em}
+.ns-badge-lock{background:#fff;color:#8a3a55}
+.ns-card-sample{border:2px solid #1a9a6c;box-shadow:0 14px 34px #1a9a6c2e;position:relative}
+.ns-card-sample .ns-link-button{color:#0b6b52!important}
+
+.ns-value{padding:80px clamp(16px,8vw,145px);background:#173d38;color:#fff;position:relative;overflow:hidden}
+.ns-value-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:center}
+.ns-value .ns-eyebrow{color:#f0c978}
+.ns-value h2{font-family:'Playfair Display',serif;font-size:clamp(32px,4.2vw,54px);line-height:1.08;letter-spacing:-.03em;font-weight:600;margin:14px 0 18px}
+.ns-value h2 em{color:#ff9fbd}
+.ns-value-price{color:#cfe2dc;font-size:17px;margin:0 0 20px}
+.ns-value .ns-button-primary{background:var(--ns-pink);box-shadow:0 10px 24px #0004}
+.ns-value .ns-button-primary:hover:not(:disabled){background:#e86c93}
+.ns-guarantee{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;color:#cfe2dc;font-size:14px;line-height:1.5}
+.ns-value-list ul{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:12px}
+.ns-value-list li{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.5;font-weight:600}
+.ns-value-list li span{flex:none;width:26px;height:26px;border-radius:50%;background:#1a9a6c;display:grid;place-items:center;margin-top:1px}
+.ns-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ns-compare>div{border-radius:14px;padding:14px 16px;display:grid;gap:4px;font-size:14px}
+.ns-compare b{display:flex;gap:6px;align-items:center;font-size:14px}
+.ns-compare-bad{background:#ffffff12;border:1px dashed #ffffff40;color:#bcd0ca}
+.ns-compare-good{background:#fff;color:var(--ns-ink)}
+.ns-compare-good b{color:#0b6b52}.ns-compare-good span{color:#4c635d}
+
+.ns-sticky-bar{display:none}
+
+@media (max-width:900px){
+  .ns-hero{grid-template-columns:1fr;min-height:auto}
+  .ns-hero-art{order:2;height:auto}
+  .ns-hero-stage{height:clamp(220px,52vw,300px)}
+  .ns-value-inner{grid-template-columns:1fr}
+}
+@media (max-width:1100px){.ns-hide-md{display:none}}
+@media (max-width:640px){
+  .ns-hero-actions .ns-button{width:100%}
+  .ns-hero-points li{font-size:13.5px}
+  .ns-compare{grid-template-columns:1fr}
+  .ns-inside,.ns-value{padding-top:56px;padding-bottom:50px}
+  /* mobile sticky bar replaces the floating help button */
+  .ns-has-sticky{padding-bottom:84px}
+  .ns-has-sticky .ns-wa-float{display:none}
+  .ns-sticky-bar{display:flex;gap:10px;align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fbf8f1f7;border-top:1px solid var(--ns-line);box-shadow:0 -8px 24px #1937311c;backdrop-filter:blur(10px)}
+  .ns-sticky-bar .ns-button{flex:1;min-height:50px;padding:12px 14px;font-size:15px}
+  .ns-sticky-wa{flex:none;width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:#1fa855;color:#fff!important}
+}

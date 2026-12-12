@@ -11,9 +11,9 @@ export default function NotesSettings() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ['notes-admin', 'settings'], queryFn: adminGetSettings, staleTime: 30 * 1000 });
   const settings = query.data?.settings;
-  const [form, setForm] = useState({ upiId: '', payeeName: '', whatsappNumber: '', supportText: '', verificationHours: '24' });
+  const [form, setForm] = useState({ upiId: '', payeeName: '', whatsappNumber: '', supportText: '', verificationHours: '24', verificationTime: '', guaranteeText: '' });
   useEffect(() => {
-    if (settings) setForm({ upiId: settings.upiId, payeeName: settings.payeeName, whatsappNumber: settings.whatsappNumber, supportText: settings.supportText, verificationHours: String(settings.verificationHours) });
+    if (settings) setForm({ upiId: settings.upiId, payeeName: settings.payeeName, whatsappNumber: settings.whatsappNumber, supportText: settings.supportText, verificationHours: String(settings.verificationHours), verificationTime: settings.verificationTime || '', guaranteeText: settings.guaranteeText || '' });
   }, [settings]);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const invalidate = () => { queryClient.invalidateQueries({ queryKey: ['notes-admin', 'settings'] }); queryClient.invalidateQueries({ queryKey: ['notes', 'settings'] }); };
@@ -42,6 +42,10 @@ export default function NotesSettings() {
             <div className="na-row">
               <Input label="WhatsApp number" value={form.whatsappNumber} onChange={set('whatsappNumber')} inputMode="tel" placeholder="919876543210" hint="With country code. Used for every “Message us” button in the notes store." />
               <Input label="Verification time (hours)" type="number" min="1" max="168" value={form.verificationHours} onChange={set('verificationHours')} hint="Shown as “usually verified within X hours”." />
+            </div>
+            <div className="na-row">
+              <Input label="Store page: verification time (optional)" value={form.verificationTime} onChange={set('verificationTime')} maxLength={80} placeholder="within 24 hours" hint="Shown on the store as “Usually within …”. Hidden while empty." />
+              <Input label="Store page: guarantee line (optional)" value={form.guaranteeText} onChange={set('guaranteeText')} maxLength={200} placeholder="Only add a promise you will honour" hint="Shown under the unlock button. Hidden while empty." />
             </div>
             <Textarea label="Support text (optional)" rows={2} maxLength={300} value={form.supportText} onChange={set('supportText')} />
             <div className="na-actions"><Button type="submit" busy={save.isPending}>Save settings</Button></div>
