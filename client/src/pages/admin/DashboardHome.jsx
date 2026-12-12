@@ -1,29 +1,18 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import DashboardMotion from '../../design-system/DashboardMotion';
+import { Button, HeroCard, Skeleton, StatCard } from '../../design-system/components';
+import { CountUp } from '../../design-system/MotionSystem';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FiUsers, FiVideo, FiDollarSign, FiCalendar,
   FiArrowRight, FiFileText, FiLink, FiAward,
 } from 'react-icons/fi';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { getAdminStats, getDemoBookings, getAllLeaves } from '../../services/api';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList, Legend } from 'recharts';
 import api from '../../services/api';
 import AnnouncementBanner from '../../components/AnnouncementBanner';
-
-function StatCard({ label, value, icon: Icon, color, bg, href, loading }) {
-  const inner = (
-    <motion.div whileHover={{ y: -4 }}
-      className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-5 hover:border-gold/30 transition-all cursor-pointer">
-      <div className={`w-11 h-11 ${bg} rounded-xl flex items-center justify-center mb-3`}>
-        <Icon className={color} size={20} />
-      </div>
-      <p className={`text-3xl font-display font-bold ${color}`}>{loading ? '—' : value}</p>
-      <p className="text-white/50 text-sm mt-1">{label}</p>
-    </motion.div>
-  );
-  return href ? <Link to={href}>{inner}</Link> : inner;
-}
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload?.length) {
@@ -47,54 +36,63 @@ function SkeletonRow() {
   );
 }
 
-export default function AdminDashboardHome() {
-  const [stats, setStats] = useState(null);
-  const [liveMini, setLiveMini] = useState([]);
-  const [bestTeacher, setBestTeacher] = useState(null);
-  const [recentEnquiries, setRecentEnquiries] = useState([]);
-  const [revenueChart, setRevenueChart] = useState([]);
-  const [pendingLeaves, setPendingLeaves] = useState(0);
-  const [pendingDemos, setPendingDemos] = useState(0);
-  const [loading, setLoading] = useState(true);
+async function fetchDashboardStats({ signal }) {
+  try {
+    return (await api.get('/admin/dashboard-stats', { signal })).data.stats;
+  } catch (error) {
+    if (error.response?.status !== 404) throw error;
+  }
 
-  // Quick announcement form
+  // Older Render releases expose the original stats route.
+  const { data } = await api.get('/admin/stats', { signal });
+  if (!data.stats) throw new Error('Dashboard stats are missing');
+  const stats = data.stats;
+  if (stats.pendingDemos != null && stats.classesToday != null) return stats;
+
+  const [demos, classes] = await Promise.allSettled([
+    stats.pendingDemos == null && api.get('/demo', { params: { status: 'pending', limit: 1 }, signal }),
+    stats.classesToday == null && api.get('/classes/live-monitor', { signal }),
+  ]);
+  return {
+    ...stats,
+    pendingDemos: stats.pendingDemos ?? demos.value?.data?.total,
+    classesToday: stats.classesToday ?? classes.value?.data?.classes?.filter(item => item.status !== 'cancelled').length,
+  };
+}
+
+export default function AdminDashboardHome() {
+  const { user } = useAuth();
+  const userId = user._id;
+  const statsQuery = useQuery({
+    queryKey: ['dashboard-stats', userId],
+    queryFn: fetchDashboardStats,
+  });
+  const liveQuery = useQuery({
+    queryKey: ['dashboard-live', userId],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get('/classes/live-monitor', { params: { liveOnly: true }, signal });
+      return (data.classes ?? []).filter(item => item.status === 'live').slice(0, 5);
+    },
+  });
+  const teacherQuery = useQuery({
+    queryKey: ['dashboard-best-teacher', userId],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get('/admin/best-teacher', { signal });
+      const best = data.gradings?.[0];
+      return best?.teacher ? { ...best.teacher, score: best.totalScore } : null;
+    },
+  });
+  const enquiriesQuery = useQuery({
+    queryKey: ['dashboard-enquiries', userId],
+    queryFn: async ({ signal }) => (await api.get('/enquiries', { params: { limit: 5 }, signal })).data.enquiries ?? [],
+  });
+  const stats = statsQuery.data;
+  const liveMini = liveQuery.data ?? [];
+  const bestTeacher = teacherQuery.data;
+  const recentEnquiries = enquiriesQuery.data ?? [];
+  const revenueChart = stats?.weeklyRevenue ?? [];
   const [annForm, setAnnForm] = useState({ title: '', content: '', targetRole: 'all' });
   const [annPosting, setAnnPosting] = useState(false);
-
-  useEffect(() => { fetchAll(); }, []);
-
-  const fetchAll = async () => {
-    setLoading(true);
-    try {
-      const [statsRes, demosRes, leavesRes] = await Promise.all([
-        getAdminStats(),
-        getDemoBookings({ status: 'pending' }),
-        getAllLeaves(),
-      ]);
-      if (statsRes.data.success) setStats(statsRes.data.stats);
-      if (demosRes.data.success) setPendingDemos(demosRes.data.bookings?.length || 0);
-      if (leavesRes.data.success) setPendingLeaves(leavesRes.data.leaves?.filter((l) => l.status === 'pending').length || 0);
-    } catch {}
-
-    try {
-      const [btRes, enquiriesRes, revenueRes, liveRes] = await Promise.all([
-        api.get('/teacher-grading/best-teacher'),
-        api.get('/enquiries', { params: { limit: 5 } }),
-        api.get('/fees/weekly-summary'),
-        api.get('/classes/live-monitor', { params: { liveOnly: true } }),
-      ]);
-      if (btRes.data.success) setBestTeacher(btRes.data.teacher);
-      if (enquiriesRes.data.success) setRecentEnquiries(enquiriesRes.data.enquiries || []);
-      if (revenueRes.data.success) setRevenueChart(revenueRes.data.weekly || []);
-      if (liveRes.data.success) {
-        const allRows = liveRes.data.attendance || [];
-        const live = allRows.filter((r) => r.classStatus === 'live');
-        setLiveMini(live.slice(0, 5));
-      }
-    } catch {}
-
-    setLoading(false);
-  };
 
   const handleQuickAnn = async (e) => {
     e.preventDefault();
@@ -113,34 +111,38 @@ export default function AdminDashboardHome() {
     u?.profilePic || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(u?.name || '?')}&backgroundColor=0A1628&textColor=F5A623`;
 
   const statCards = [
-    { label: 'Total Students', value: stats?.totalStudents ?? 0, icon: FiUsers, color: 'text-blue-400', bg: 'bg-blue-500/10', href: '/admin/students' },
-    { label: 'Total Teachers', value: stats?.totalTeachers ?? 0, icon: FiUsers, color: 'text-purple-400', bg: 'bg-purple-500/10', href: '/admin/teachers' },
-    { label: 'Classes Today', value: stats?.classesToday ?? 0, icon: FiVideo, color: 'text-green-400', bg: 'bg-green-500/10', href: '/admin/live-monitor' },
-    { label: 'Pending Demos', value: pendingDemos, icon: FiCalendar, color: 'text-yellow-400', bg: 'bg-yellow-500/10', href: '/admin/demo-bookings' },
-    { label: 'Pending Leaves', value: pendingLeaves, icon: FiFileText, color: 'text-red-400', bg: 'bg-red-500/10', href: '/admin/leave' },
+    { label: 'Total Students', value: <CountUp value={stats?.totalStudents ?? 0} />, icon: FiUsers, color: 'text-blue-400', bg: 'bg-blue-500/10', href: '/admin/students' },
+    { label: 'Total Teachers', value: <CountUp value={stats?.totalTeachers ?? 0} />, icon: FiUsers, color: 'text-purple-400', bg: 'bg-purple-500/10', href: '/admin/teachers' },
+    { label: 'Classes Today', value: stats?.classesToday != null ? <CountUp value={stats.classesToday} /> : 'Unavailable', icon: FiVideo, color: 'text-green-400', bg: 'bg-green-500/10', href: '/admin/live-monitor' },
+    { label: 'Pending Demos', value: stats?.pendingDemos != null ? <CountUp value={stats.pendingDemos} /> : 'Unavailable', icon: FiCalendar, color: 'text-yellow-400', bg: 'bg-yellow-500/10', href: '/admin/demo-bookings' },
+    { label: 'Pending Leaves', value: <CountUp value={stats?.pendingLeaves ?? 0} />, icon: FiFileText, color: 'text-red-400', bg: 'bg-red-500/10', href: '/admin/leave' },
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display font-bold text-2xl text-white">Admin Dashboard</h1>
-        <p className="text-white/40 text-sm mt-1">
-          {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
-      </div>
+    <DashboardMotion>
+      <HeroCard headingLevel={1} className="va-dashboard-hero" eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Kolkata' })} title="Academy command center" description="Monitor live classes, pending actions, revenue and student activity from one focused view." actions={<Button variant="gold" href="/admin/live-monitor" linkComponent={Link}>Open live monitor</Button>} />
 
       {/* Announcements */}
       <AnnouncementBanner />
 
       {/* 6 Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {statCards.map((s) => <StatCard key={s.label} {...s} loading={loading} />)}
+      <div className="va-dashboard-stats va-admin-overview-stats">
+        {statCards.map((card, index) => stats ? (
+          <StatCard key={card.label} {...card} tone={['teal', 'pink', 'gold'][index % 3]} linkComponent={Link} />
+        ) : (
+          <div className="va-card" key={card.label}>
+            <p className="va-secondary">{card.label}</p>
+            {statsQuery.isError ? (
+              <div><p>Couldn't load</p><button type="button" className="va-button va-button--ghost" onClick={() => statsQuery.refetch()}>Retry</button></div>
+            ) : <Skeleton lines={2} label={`Loading ${card.label}`} />}
+          </div>
+        ))}
       </div>
 
       {/* Live Monitor Preview + Best Teacher */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-dashboard-reveal>
         {/* Live Monitor Mini */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-white font-semibold flex items-center gap-2">
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
@@ -150,17 +152,17 @@ export default function AdminDashboardHome() {
               Full Monitor <FiArrowRight size={12} />
             </Link>
           </div>
-          {loading ? (
+          {liveQuery.isPending ? (
             <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-white/5 rounded-xl animate-pulse" />)}</div>
           ) : liveMini.length === 0 ? (
             <div className="text-center py-10 text-white/30 text-sm">No live classes at the moment</div>
           ) : (
             <div className="space-y-2">
-              {liveMini.map((row, i) => (
-                <div key={i} className="flex items-center justify-between p-3 bg-green-500/5 border border-green-500/10 rounded-xl">
+              {liveMini.map((row) => (
+                <div key={row._id} className="flex items-center justify-between p-3 bg-green-500/5 border border-green-500/10 rounded-xl">
                   <div>
-                    <p className="text-white text-sm font-medium">{row.student?.displayName || row.student?.name || '—'}</p>
-                    <p className="text-white/40 text-xs">{row.class?.subject} · {row.class?.teacher?.displayName || '—'}</p>
+                    <p className="text-white text-sm font-medium">{row.subject}</p>
+                    <p className="text-white/40 text-xs">{row.teacherId?.displayName || row.teacherId?.name || '—'}</p>
                   </div>
                   <span className="badge badge-green text-[10px]">🟢 Live</span>
                 </div>
@@ -170,11 +172,11 @@ export default function AdminDashboardHome() {
         </div>
 
         {/* Best Teacher */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
             <FiAward className="text-gold" size={18} /> Best Teacher of the Month
           </h3>
-          {loading ? (
+          {teacherQuery.isPending ? (
             <div className="space-y-3">
               <div className="h-20 bg-white/5 rounded-xl animate-pulse" />
             </div>
@@ -191,7 +193,7 @@ export default function AdminDashboardHome() {
                 </div>
                 <p className="text-white/50 text-sm">{bestTeacher.qualification}</p>
                 <div className="flex items-center gap-2 mt-2">
-                  <span className="badge badge-gold text-sm font-bold">{bestTeacher.score || 0}/100</span>
+                  <span className="badge badge-gold text-sm font-bold">{Number(bestTeacher.score || 0).toFixed(1)} / 100</span>
                   <span className="text-gold text-xs">{new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</span>
                 </div>
               </div>
@@ -201,9 +203,9 @@ export default function AdminDashboardHome() {
       </div>
 
       {/* Revenue Chart + Enquiries */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-dashboard-reveal>
         {/* Weekly Revenue Chart */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-white font-semibold flex items-center gap-2">
               <FiDollarSign className="text-gold" size={16} /> Weekly Revenue
@@ -220,19 +222,22 @@ export default function AdminDashboardHome() {
                 <YAxis tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} axisLine={false} tickLine={false}
                   tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="amount" fill="#F5A623" radius={[4, 4, 0, 0]} />
+                <Legend iconType="circle" formatter={() => 'Revenue'} wrapperStyle={{ color: '#526f6d', fontSize: 11 }} />
+                <Bar dataKey="amount" fill="#C9A24B" radius={[4, 4, 0, 0]}>
+                  <LabelList dataKey="amount" position="top" formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} fill="#52605f" fontSize={10} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
         {/* Recent Enquiries */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-white font-semibold">Recent Enquiries</h3>
             <Link to="/admin/enquiries" className="text-gold text-xs hover:underline">View All →</Link>
           </div>
-          {loading ? (
+          {enquiriesQuery.isPending ? (
             <div className="overflow-x-auto">
               <table className="data-table">
                 <thead><tr><th>Name</th><th>Course</th><th>Date</th><th>Status</th></tr></thead>
@@ -262,14 +267,14 @@ export default function AdminDashboardHome() {
       </div>
 
       {/* Pending Actions + Quick Announcement */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-dashboard-reveal>
         {/* Pending Actions */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <h3 className="text-white font-semibold mb-4">⚡ Pending Actions</h3>
           <div className="space-y-3">
             {[
-              { label: 'Leave Requests', count: pendingLeaves, href: '/admin/leave', color: 'text-red-400', border: 'border-red-500/20' },
-              { label: 'Demo Bookings', count: pendingDemos, href: '/admin/demo-bookings', color: 'text-yellow-400', border: 'border-yellow-500/20' },
+              { label: 'Leave Requests', count: stats?.pendingLeaves, href: '/admin/leave', color: 'text-red-400', border: 'border-red-500/20' },
+              { label: 'Demo Bookings', count: stats?.pendingDemos, href: '/admin/demo-bookings', color: 'text-yellow-400', border: 'border-yellow-500/20' },
             ].map((item) => (
               <Link key={item.href} to={item.href}
                 className={`flex items-center justify-between p-4 bg-white/5 border ${item.border} rounded-xl hover:bg-white/10 transition-all`}>
@@ -284,7 +289,7 @@ export default function AdminDashboardHome() {
         </div>
 
         {/* Quick Announcement */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-white font-semibold">📢 Quick Announcement</h3>
             <Link to="/admin/announcements" className="text-gold text-xs hover:underline">Full Page →</Link>
@@ -322,6 +327,6 @@ export default function AdminDashboardHome() {
           </form>
         </div>
       </div>
-    </div>
+    </DashboardMotion>
   );
 }

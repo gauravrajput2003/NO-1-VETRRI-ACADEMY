@@ -8,6 +8,7 @@ import {
   getConversations, getMessages, sendMessage, sendFile, markAsRead,
 } from '../../services/api';
 import api from '../../services/api';
+import Timestamp from '../../design-system/Timestamp';
 
 function formatRelative(dateStr) {
   if (!dateStr) return '';
@@ -239,7 +240,7 @@ export default function TeacherChat() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <p className="text-white text-sm font-medium truncate">{student?.displayName || student?.name}</p>
-                      <span className="text-white/30 text-[10px] flex-shrink-0">{formatRelative(conv.lastMessage?.createdAt)}</span>
+                      <Timestamp value={conv.lastMessage?.createdAt} mode="relative" className="text-white/30 text-[10px] flex-shrink-0" />
                     </div>
                     <p className="text-white/40 text-xs truncate">
                       {conv.lastMessage?.type === 'file' ? '📎 File' : conv.lastMessage?.content || 'No messages yet'}
@@ -317,7 +318,7 @@ export default function TeacherChat() {
                           )}
                         </div>
                         <div className={`flex items-center gap-1 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity ${isMine ? 'justify-end' : 'justify-start'}`}>
-                          <span className="text-white/30 text-[10px]">{formatRelative(msg.createdAt)}</span>
+                          <Timestamp value={msg.createdAt} mode="message" className="text-white/30 text-[10px]" />
                           {isMine && (msg.isRead ? <FiCheckCircle size={10} className="text-gold" /> : <FiCheck size={10} className="text-white/30" />)}
                         </div>
                       </div>

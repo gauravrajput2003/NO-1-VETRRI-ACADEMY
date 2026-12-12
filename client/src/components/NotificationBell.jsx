@@ -4,6 +4,12 @@ import { FiBell, FiCheck } from 'react-icons/fi';
 import { useSocket } from '../context/SocketContext';
 import { getNotifications, getNotificationUnreadCount, markAllNotificationsRead, markNotificationRead } from '../services/api';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import BrowserPushControl from './BrowserPushControl';
+import { Bell, BookOpen, CalendarDays, Check, CircleAlert, FileText, MessageCircle, Video, Wallet } from 'lucide-react';
+import { IconButton, NotificationPanel } from '../design-system/components';
+
+import { notificationDestination as destination } from '../utils/notificationDestination';
 
 const typeIcons = {
   class_starting: '🔔',
@@ -17,28 +23,39 @@ const typeIcons = {
   class_cancelled: '🚫',
 };
 
-export default function NotificationBell() {
+export default function NotificationBell({ variant = 'default' }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const { socket } = useSocket();
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   useEffect(() => {
     fetchNotifications();
     fetchUnreadCount();
+    const refresh = () => { fetchNotifications(); fetchUnreadCount(); };
+    window.addEventListener('academy-notifications-updated', refresh);
+    return () => window.removeEventListener('academy-notifications-updated', refresh);
   }, []);
 
   // Real-time
   useEffect(() => {
     if (!socket) return;
     const handler = (notif) => {
-      setNotifications((prev) => [notif, ...prev].slice(0, 20));
-      setUnreadCount((c) => c + 1);
+      fetchNotifications();
+      fetchUnreadCount();
     };
+    const refresh = () => { fetchNotifications(); fetchUnreadCount(); };
     socket.on('notification:new', handler);
-    return () => socket.off('notification:new', handler);
+    socket.on('connect', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      socket.off('notification:new', handler);
+      socket.off('connect', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, [socket]);
 
   // Close on outside click
@@ -66,6 +83,7 @@ export default function NotificationBell() {
     await markAllNotificationsRead();
     setUnreadCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    window.dispatchEvent(new Event('academy-notifications-updated'));
   };
 
   const handleClick = async (notif) => {
@@ -73,8 +91,9 @@ export default function NotificationBell() {
       await markNotificationRead(notif._id);
       setUnreadCount((c) => Math.max(0, c - 1));
       setNotifications((prev) => prev.map((n) => n._id === notif._id ? { ...n, isRead: true } : n));
+      window.dispatchEvent(new Event('academy-notifications-updated'));
     }
-    if (notif.link) navigate(notif.link);
+    if (notif.link) navigate(destination(notif.link, user?.role || 'student'));
     setOpen(false);
   };
 
@@ -85,6 +104,18 @@ export default function NotificationBell() {
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
   };
+
+  if (variant === 'academy' || variant === 'panel') {
+    const icons = { class_starting: CalendarDays, new_score: FileText, recording_available: Video,
+      material_unlocked: BookOpen, leave_approved: Check, leave_rejected: CircleAlert, fee_reminder: Wallet, new_message: MessageCircle, class_cancelled: CircleAlert };
+    const readable = (value) => String(value || '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
+    const panel = <NotificationPanel compact items={notifications.map((notification) => ({
+      id: notification._id, title: readable(notification.title), description: readable(notification.message), time: timeAgo(notification.createdAt),
+      read: notification.isRead, icon: icons[notification.type] || Bell, tone: notification.type === 'fee_reminder' ? 'gold' : notification.type === 'new_message' ? 'pink' : 'teal',
+    }))} onReadAll={unreadCount > 0 ? handleMarkAllRead : undefined} onSelect={(item) => handleClick(notifications.find((notification) => notification._id === item.id))} />;
+    if (variant === 'panel') return panel;
+    return <div className="va-notification-widget no-print" ref={dropdownRef}><span className="va-bell"><IconButton icon={Bell} label="Notifications" id="notification-bell" aria-expanded={open} onClick={() => setOpen(!open)} />{unreadCount > 0 && <span>{unreadCount > 9 ? '9+' : unreadCount}</span>}</span>{open && <div className="va-notification-popover">{panel}<BrowserPushControl /></div>}</div>;
+  }
 
   return (
     <div className="relative no-print" ref={dropdownRef}>
@@ -131,6 +162,7 @@ export default function NotificationBell() {
             </div>
 
             {/* List */}
+            <BrowserPushControl />
             <div className="max-h-80 overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="px-4 py-8 text-center text-white/40 text-sm">

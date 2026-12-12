@@ -1,16 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import StudentLoginDetails, { copyLoginText } from '../../components/StudentLoginDetails';
 import { normalizeLoginMobile } from '../../utils/loginCredentials';
-import api from '../../services/api';
+import api, { getAllStudents } from '../../services/api';
+import useInfiniteScroll from '../../hooks/useInfiniteScroll';
+import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
-import { FiUsers, FiSearch, FiFilter, FiDownload, FiEye, FiEdit2, FiTrash2, FiPlus, FiBell, FiRefreshCw, FiTrendingUp, FiCreditCard, FiCheckCircle, FiUserPlus, FiHome, FiSettings, FiX, FiUser } from 'react-icons/fi';
+import { FiSearch, FiEye, FiEdit2, FiTrash2, FiPlus, FiBell, FiRefreshCw, FiUserPlus, FiX, FiUser } from 'react-icons/fi';
+
+const PAGE_SIZE = 20;
 
 export default function Students() {
-  const [students, setStudents] = useState([]);
+  const { user } = useAuth();
   const [teachers, setTeachers] = useState([]);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [readySearch, setReadySearch] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const fetchPage = useCallback(async (page, signal) => {
+    const { data } = await getAllStudents({ page, limit: PAGE_SIZE, search: search.trim() || undefined }, { signal });
+    if (!data.success) throw new Error('Student list request failed');
+    const items = data.students ?? [];
+    const total = data.total ?? data.pagination?.total ?? items.length;
+    return { items, total, hasMore: data.hasMore ?? page * PAGE_SIZE < total };
+  }, [search]);
+  const { items: students, total, hasMore, loading, error: loadError, sentinel, retry, refresh, updateItem, removeItem } =
+    useInfiniteScroll({
+      queryKey: ['students', { search: search.trim(), userId: user._id }],
+      fetchPage, pageSize: PAGE_SIZE, enabled: readySearch === search,
+    });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setReadySearch(search), 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -43,18 +64,6 @@ export default function Students() {
     isActive: true,
   });
 
-  const fetchStudents = async () => {
-    setLoading(true);
-    try {
-      const { data } = await api.get(`/admin/students${search ? `?search=${search}` : ''}`);
-      if (data.success) setStudents(data.students || []);
-    } catch {
-      toast.error('Failed to load students');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchTeachers = async () => {
     try {
       const { data } = await api.get('/admin/teachers');
@@ -65,13 +74,6 @@ export default function Students() {
   useEffect(() => {
     fetchTeachers();
   }, []);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      fetchStudents();
-    }, 300);
-    return () => clearTimeout(t);
-  }, [search]);
 
   // Handle Add Student
   const handleAddSubmit = async (e) => {
@@ -103,7 +105,7 @@ export default function Students() {
         setShowPassword(false);
         setShowAddModal(false);
         setAddForm({ name: '', mobile: '', email: '', password: '', grade: '', board: '', assignedTeacher: '' });
-        fetchStudents();
+        refresh();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create student');
@@ -127,7 +129,7 @@ export default function Students() {
         setEditForm({});
         setShowPassword(false);
         setEditStudent(null);
-        fetchStudents();
+        updateItem(data.student);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update student');
@@ -145,7 +147,7 @@ export default function Students() {
       const { data } = await api.delete(`/admin/students/${student._id}`);
       if (data.success) {
         toast.success('Student deleted');
-        fetchStudents();
+        removeItem(student);
       }
     } catch {
       toast.error('Failed to delete student');
@@ -167,14 +169,8 @@ export default function Students() {
     });
   };
 
-  // Stats
-  const totalStudents = students.length;
-  const pendingFees = Math.floor(totalStudents * 0.2);
-  const todayAttendance = totalStudents > 0 ? '92%' : '0%';
-  const newAdmissions = Math.floor(totalStudents * 0.05);
-
   return (
-    <div className="min-h-screen bg-[#F5F7FB] p-4 md:p-8 font-sans text-[#111827] pb-32">
+    <div className="pb-8">
       {loginDetails && <StudentLoginDetails details={loginDetails} onClose={() => setLoginDetails(null)} />}
       <style>{`
         @keyframes fadeUp {
@@ -193,13 +189,16 @@ export default function Students() {
             width: 400px !important;
           }
         }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-fade-up { animation: none; opacity: 1; }
+        }
       `}</style>
 
       {/* PAGE HEADER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 animate-fade-up" style={{ animationDelay: '0ms' }}>
         <div>
           <h1 className="text-[30px] font-bold flex items-center gap-3 tracking-tight">
-            <span className="text-2xl">👨‍🎓</span> Students
+            Students
           </h1>
           <p className="text-[#6B7280] text-[15px] mt-1 font-medium">Manage student accounts, teacher assignments, and academic records.</p>
         </div>
@@ -208,7 +207,8 @@ export default function Students() {
             <FiBell size={18} />
           </button>
           <button 
-            onClick={() => fetchStudents()}
+            onClick={refresh}
+            aria-label="Refresh students"
             className="w-10 h-10 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-[#E5E7EB] text-[#6B7280] hover:text-[#111827] hover:shadow-md transition-all duration-200 flex items-center justify-center"
           >
             <FiRefreshCw size={18} className={loading ? "animate-spin" : ""} />
@@ -222,30 +222,8 @@ export default function Students() {
         </div>
       </div>
 
-      {/* STATISTICS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
-        {[
-          { label: 'Total Students', value: totalStudents, icon: <FiUsers size={22} />, color: '#20C7C9', bg: 'rgba(32, 199, 201, 0.12)', grad: 'from-[#20C7C9]/10 to-transparent', trend: '+12% this month' },
-          { label: 'Pending Fees', value: pendingFees, icon: <FiCreditCard size={22} />, color: '#F6C453', bg: 'rgba(246, 196, 83, 0.12)', grad: 'from-[#F6C453]/10 to-transparent', trend: 'Needs attention' },
-          { label: 'Today\'s Attendance', value: todayAttendance, icon: <FiCheckCircle size={22} />, color: '#20C7C9', bg: 'rgba(32, 199, 201, 0.12)', grad: 'from-[#20C7C9]/10 to-transparent', trend: 'Consistent' },
-          { label: 'New Admissions', value: newAdmissions, icon: <FiUserPlus size={22} />, color: '#FF4F8B', bg: 'rgba(255, 79, 139, 0.12)', grad: 'from-[#FF4F8B]/10 to-transparent', trend: '+5 this week' },
-        ].map((stat, i) => (
-          <div key={i} className={`bg-white rounded-[20px] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-[#E5E7EB] hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-all duration-200 cursor-default animate-fade-up bg-gradient-to-br ${stat.grad}`} style={{ animationDelay: `${(i+1)*100}ms` }}>
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-[#6B7280] text-[14px] font-medium mb-1.5">{stat.label}</p>
-                <h3 className="text-[28px] font-bold text-[#111827] leading-none">{stat.value}</h3>
-              </div>
-              <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: stat.bg, color: stat.color }}>
-                {stat.icon}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 mt-4">
-              <FiTrendingUp size={14} className="text-[#20C7C9]" />
-              <p className="text-[#6B7280] text-[13px] font-medium">{stat.trend}</p>
-            </div>
-          </div>
-        ))}
+      <div className="va-card sticky top-[var(--va-topbar-height)] z-10 mb-5 !p-3">
+        <p className="font-semibold" aria-live="polite">{total === null ? 'Student directory' : `${total} ${search.trim() ? 'matching ' : ''}${total === 1 ? 'student' : 'students'}`}</p>
       </div>
 
       {/* SEARCH AREA */}
@@ -254,7 +232,11 @@ export default function Students() {
           <FiSearch className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-200 ${isSearchFocused ? 'text-[#20C7C9]' : 'text-[#6B7280]'}`} size={18} />
           <input 
             value={search} 
-            onChange={e => setSearch(e.target.value)} 
+            onChange={e => {
+              setSearch(e.target.value);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+            aria-label="Search students"
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
             placeholder="Search students by name, mobile or email..." 
@@ -324,7 +306,7 @@ export default function Students() {
             </div>
           </div>
         ))}
-        {!loading && students.length === 0 && (
+        {!loading && !loadError && students.length === 0 && (
           <div className="text-center py-16 bg-white rounded-[20px] border border-[#E5E7EB] shadow-sm animate-fade-up">
             <div className="w-16 h-16 bg-[#F5F7FB] rounded-full flex items-center justify-center mx-auto mb-4">
               <FiSearch size={24} className="text-[#6B7280]" />
@@ -333,6 +315,13 @@ export default function Students() {
             <p className="text-[#6B7280] text-[14px]">Try adjusting your search or filters.</p>
           </div>
         )}
+      </div>
+
+      <div className="py-5 text-center va-secondary">
+        {loading && <p className="flex items-center justify-center gap-2" role="status"><FiRefreshCw className="motion-safe:animate-spin" aria-hidden="true" />{students.length ? 'Loading more students…' : 'Loading students…'}</p>}
+        {loadError && <div role="alert">Could not load students. <button type="button" className="va-button va-button--ghost" onClick={retry}>Retry</button></div>}
+        {!loading && !loadError && !hasMore && students.length > 0 && <p>You’ve reached the end</p>}
+        <div ref={sentinel} className="h-px" aria-hidden="true" />
       </div>
 
       {/* ─── ADD STUDENT MODAL ─── */}

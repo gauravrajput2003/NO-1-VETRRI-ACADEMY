@@ -1,9 +1,13 @@
+import { CalendarDays, Home, Monitor, Settings2, Users } from 'lucide-react';
+import NotificationsInbox from '../common/NotificationsInbox';
+import Profile from '../student/Profile';
+import Downloads from '../common/Downloads';
 import Exams from '../academic/Exams';
 import AcademicReports from '../academic/Reports';
-import { useEffect } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import Sidebar from '../../components/Sidebar';
-import NotificationBell from '../../components/NotificationBell';
+import PortalShell from '../../design-system/PortalShell';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import {
@@ -30,6 +34,20 @@ import TeacherGrading from './TeacherGrading';
 import Enquiries from './Enquiries';
 import Admissions from './Admissions';
 import Courses from './Courses';
+import PasswordRequests from './PasswordRequests';
+import MaterialReview from './MaterialReview';
+import AdminMessages from './Messages';
+import Support from '../common/Support';
+import Doubts from '../common/Doubts';
+import PortalNotFound from '../../components/PortalNotFound';
+import SalaryManagement from './SalaryManagement';
+import MaterialLibrary from './MaterialLibrary';
+import NotesClass10 from './NotesClass10';
+import NotesClass12 from './NotesClass12';
+import NotesOrders from './NotesOrders';
+import NotesSettings from './NotesSettings';
+import { adminPendingCount } from '../../services/notesAdminApi';
+const PdfReader = lazy(() => import('../student/PdfReader'));
 
 const LINKS = [
   { href: '/admin/exams', label: 'Exam Management', icon: FiBook },
@@ -37,6 +55,9 @@ const LINKS = [
   { href: '/admin/class-marks', label: 'Class Marks & Toppers', icon: FiGrid },
 
   { href: '/admin/dashboard', label: 'Dashboard', icon: FiHome },
+  { href: '/admin/notifications', label: 'Notifications', icon: FiBook },
+  { href: '/admin/profile', label: 'Profile', icon: FiUser },
+  { href: '/admin/downloads', label: 'Download Center', icon: FiBook },
   { href: '/admin/students', label: 'Students', icon: FiUsers },
   { href: '/admin/teachers', label: 'Teachers', icon: FiUserCheck },
   { href: '/admin/classes', label: 'Class Scheduler', icon: FiVideo },
@@ -45,8 +66,19 @@ const LINKS = [
   { href: '/admin/announcements', label: 'Announcements', icon: FiMail },
   { href: '/admin/demo-bookings', label: 'Demo Bookings', icon: FiCalendar },
   { href: '/admin/fees', label: 'Fees', icon: FiDollarSign },
+  { href: '/admin/salaries', label: 'Teacher Salaries', icon: FiDollarSign },
   { href: '/admin/leave', label: 'Leave Approvals', icon: FiClock },
   { href: '/admin/chat-logs', label: 'Chat Logs', icon: FiShield },
+  { href: '/admin/messages', label: 'Messages', icon: FiMail },
+  { href: '/admin/support', label: 'Help Center', icon: FiMail },
+  { href: '/admin/doubts', label: 'Discussions', icon: FiMail },
+  { href: '/admin/password-requests', label: 'Password Requests', icon: FiShield },
+  { href: '/admin/material-review', label: 'Material Review', icon: FiBook },
+  { href: '/admin/library', label: 'Material Library', icon: FiBook },
+  { href: '/admin/notes/class-10', label: 'Class 10 Notes', icon: FiBook },
+  { href: '/admin/notes/class-12', label: 'Class 12 Notes', icon: FiBook },
+  { href: '/admin/orders', label: 'Notes Orders', icon: FiDollarSign },
+  { href: '/admin/notes-settings', label: 'Notes Settings', icon: FiSettings },
   { href: '/admin/permissions', label: 'Permissions', icon: FiSettings },
   { href: '/admin/login-logs', label: 'Login Logs', icon: FiGrid },
   { href: '/admin/grading', label: 'Teacher Grading', icon: FiAward },
@@ -61,6 +93,8 @@ const MOBILE_NAV = [
   { href: '/admin/fees', label: 'More', icon: '⚙️' },
 ];
 
+const mobileIcon = { '/admin/dashboard': Home, '/admin/students': Users, '/admin/live-monitor': Monitor, '/admin/classes': CalendarDays, '/admin/fees': Settings2 };
+
 function MobileNav() {
   const location = useLocation();
   return (
@@ -71,7 +105,7 @@ function MobileNav() {
           return (
             <Link key={item.href} to={item.href}
               className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all ${isActive ? 'text-gold' : 'text-white/40'}`}>
-              <span className="text-lg leading-none">{item.icon}</span>
+              <span className="text-lg leading-none">{(() => { const ItemIcon = mobileIcon[item.href]; return <ItemIcon size={18} strokeWidth={1.7} aria-hidden="true" />; })()}</span>
               <span className="text-[9px] font-medium">{item.label}</span>
               {isActive && <span className="w-1 h-1 bg-gold rounded-full" />}
             </Link>
@@ -96,6 +130,9 @@ function FiCalendar({ size, className }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const { socket } = useSocket();
+  // Pending notes payments waiting for verification (badge in the sidebar).
+  const pending = useQuery({ queryKey: ['notes-admin', 'pending-count'], queryFn: adminPendingCount, refetchInterval: 60000, staleTime: 30000, select: (d) => d.count });
+  const links = useMemo(() => LINKS.map((link) => (link.href === '/admin/orders' ? { ...link, badge: pending.data || 0 } : link)), [pending.data]);
 
   // Admin joins monitor room for real-time updates
   useEffect(() => {
@@ -103,27 +140,8 @@ export default function AdminDashboard() {
     socket.emit('admin:join-monitor');
   }, [socket]);
 
-  return (
-    <div className="min-h-screen bg-[#0A1628] flex">
-      <Sidebar links={LINKS} role="admin" />
-
-      <main className="flex-1 overflow-auto min-h-screen pt-[72px] md:pt-0 pb-16 md:pb-0">
-        {/* Top bar */}
-        <div className="fixed md:sticky top-0 left-0 right-0 md:left-auto md:right-auto z-40 bg-[#0A1628]/90 backdrop-blur-xl border-b border-white/10 px-6 py-4 flex items-center justify-between no-print">
-          <div className="ml-10 md:ml-0">
-            <h2 className="text-white font-display font-semibold text-lg">Admin Panel</h2>
-            <p className="text-gold text-xs">🛡️ Super Admin · No.1 Vettri Academy</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-            <div className="w-8 h-8 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center text-gold font-bold text-sm">
-              {user?.name?.[0]?.toUpperCase() || 'A'}
-            </div>
-          </div>
-        </div>
-
-        {/* Print header */}
-        <div className="print-header px-6 pt-4">
+  return <PortalShell role="admin" links={links} mobileNav={<MobileNav />} >
+    <div className="print-header px-6 pt-4">
           <h1>No.1 Vettri Academy — Admin Report</h1>
           <p>Tamil Nadu | +91 9047758389</p>
           <div className="print-meta">
@@ -131,9 +149,7 @@ export default function AdminDashboard() {
             <span>Date: {new Date().toLocaleString('en-IN')}</span>
           </div>
         </div>
-
-        <div className="p-4 md:p-6">
-          <Routes>
+    <Routes>
             <Route path="exams" element={<Exams />} />
             <Route path="teacher-performance" element={<AcademicReports />} />
             <Route path="class-marks" element={<AcademicReports mode="marks" />} />
@@ -148,9 +164,22 @@ export default function AdminDashboard() {
             <Route path="announcements" element={<Announcements />} />
             <Route path="demo-bookings" element={<DemoBookings />} />
             <Route path="chat-logs" element={<ChatLogs />} />
+            <Route path="messages" element={<AdminMessages />} />
+            <Route path="support" element={<Support />} />
+            <Route path="doubts" element={<Doubts />} />
+            <Route path="password-requests" element={<PasswordRequests />} />
+            <Route path="material-review" element={<MaterialReview />} />
+            <Route path="library" element={<MaterialLibrary />} />
+            <Route path="notes/class-10" element={<NotesClass10 />} />
+            <Route path="notes/class-12" element={<NotesClass12 />} />
+            <Route path="orders" element={<NotesOrders />} />
+            <Route path="notes-settings" element={<NotesSettings />} />
+            <Route path="materials/pdf/:id" element={<PdfReader />} />
             <Route path="permissions" element={<TeacherPermissions />} />
             <Route path="login-logs" element={<LoginLogs />} />
             <Route path="fees" element={<Fees />} />
+            <Route path="salaries" element={<SalaryManagement />} />
+            <Route path="salary" element={<Navigate to="/admin/salaries" replace />} />
             <Route path="leave" element={<LeaveApprovals />} />
             <Route path="grading" element={<TeacherGrading />} />
             <Route path="enquiries" element={<Enquiries />} />
@@ -158,11 +187,11 @@ export default function AdminDashboard() {
             <Route path="admissions" element={<Admissions />} />
             <Route path="leaves" element={<LeaveApprovals />} />
             <Route path="courses" element={<Courses />} />
+            <Route path="notifications" element={<NotificationsInbox />} />
+<Route path="profile" element={<Profile />} />
+<Route path="downloads" element={<Downloads />} />
+<Route path="settings" element={<Navigate to="/admin/profile" replace />} />
+<Route path="*" element={<PortalNotFound />} />
           </Routes>
-        </div>
-      </main>
-
-      <MobileNav />
-    </div>
-  );
+  </PortalShell>;
 }

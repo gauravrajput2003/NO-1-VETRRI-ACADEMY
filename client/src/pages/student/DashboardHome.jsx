@@ -1,3 +1,6 @@
+import DashboardMotion from '../../design-system/DashboardMotion';
+import { Button, HeroCard, StatCard } from '../../design-system/components';
+import { CountUp } from '../../design-system/MotionSystem';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -12,18 +15,6 @@ import CountdownTimer from '../../components/CountdownTimer';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
-
-function StatCard({ label, value, icon: Icon, color, bg, loading }) {
-  return (
-    <motion.div whileHover={{ y: -4 }} className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-5 hover:border-gold/30 transition-all">
-      <div className={`w-11 h-11 ${bg} rounded-xl flex items-center justify-center mb-3`}>
-        <Icon className={color} size={20} />
-      </div>
-      <p className={`text-3xl font-display font-bold ${color}`}>{loading ? '—' : value}</p>
-      <p className="text-white/50 text-sm mt-1">{label}</p>
-    </motion.div>
-  );
-}
 
 function MedalIcon({ rank }) {
   if (rank === 1) return <span className="text-2xl">🥇</span>;
@@ -134,28 +125,28 @@ export default function StudentDashboardHome() {
   const stats = [
     {
       label: 'Attendance %',
-      value: dashStats?.attendancePercent ? `${dashStats.attendancePercent}%` : '—',
+      value: dashStats?.attendancePercent ? <><CountUp value={dashStats.attendancePercent} decimals={1} suffix="%" /></> : '—',
       icon: FiCalendar,
       color: 'text-blue-400',
       bg: 'bg-blue-500/10',
     },
     {
       label: 'Classes This Month',
-      value: dashStats?.classesThisMonth ?? '—',
+      value: dashStats?.classesThisMonth != null ? <CountUp value={dashStats.classesThisMonth} /> : '—',
       icon: FiVideoOff,
       color: 'text-green-400',
       bg: 'bg-green-500/10',
     },
     {
       label: 'Avg Score',
-      value: dashStats?.avgScore ? `${dashStats.avgScore}%` : '—',
+      value: dashStats?.avgScore ? <><CountUp value={dashStats.avgScore} decimals={1} suffix=" / 100" /></> : '—',
       icon: FiTrendingUp,
       color: 'text-purple-400',
       bg: 'bg-purple-500/10',
     },
     {
-      label: 'Current Streak 🔥',
-      value: dashStats?.currentStreak ? `${dashStats.currentStreak} days` : '—',
+      label: 'Current Streak',
+      value: dashStats?.currentStreak ? <><CountUp value={dashStats.currentStreak} suffix=" days" /></> : '—',
       icon: ({ className, size }) => <span className={className} style={{ fontSize: size }}>🔥</span>,
       color: 'text-gold',
       bg: 'bg-gold/10',
@@ -176,20 +167,13 @@ export default function StudentDashboardHome() {
   };
 
   return (
-    <div className="space-y-6">
+    <DashboardMotion>
       {/* Greeting */}
-      <div>
-        <h1 className="font-display font-bold text-2xl text-white">
-          Welcome back, {user?.displayName || user?.name?.split(' ')[0] || 'Student'}! 👋
-        </h1>
-        <p className="text-white/40 text-sm mt-1">
-          {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
-      </div>
+      <HeroCard className="va-dashboard-hero" eyebrow="Good to see you" title={`Welcome back, ${user?.displayName || user?.name?.split(' ')[0] || 'Student'}`} description={todayClass ? `Today's class: ${todayClass.subject || todayClass.title || 'Scheduled class'} · ${formatTime(todayClass.scheduledTime)}` : upcoming[0] ? `No class today. Next class: ${upcoming[0].subject} · ${formatDate(upcoming[0].scheduledDate)} ${formatTime(upcoming[0].scheduledTime)}` : 'No class today. Explore your materials and keep learning.'} actions={<Button href={todayClass?.status === 'live' ? '/student/classes' : '/student/classes'} variant="gold">{todayClass ? 'Open today’s class' : 'View classes'}</Button>} />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s) => <StatCard key={s.label} {...s} loading={loading} />)}
+      <div className="va-dashboard-stats">
+        {stats.map((s, index) => <StatCard key={s.label} {...s} tone={["teal", "pink", "gold"][index % 3]} loading={loading} linkComponent={Link} />)}
       </div>
 
       {/* Announcements */}
@@ -200,7 +184,7 @@ export default function StudentDashboardHome() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`bg-[#0F1F35] rounded-2xl border-2 p-6 transition-all duration-500 ${
+          className={`va-card border-2 transition-all duration-500 ${
             classStatus === 'live'
               ? 'border-green-500 shadow-lg shadow-green-500/20'
               : classStatus === 'completed'
@@ -292,9 +276,9 @@ export default function StudentDashboardHome() {
       )}
 
       {/* Leaderboard + Scores */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" data-dashboard-reveal>
         {/* Weekly Leaderboard */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <h3 className="text-white font-semibold mb-4">🏆 Weekly Leaderboard</h3>
           {loading ? (
             <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-white/5 rounded-xl animate-pulse" />)}</div>
@@ -338,7 +322,7 @@ export default function StudentDashboardHome() {
         </div>
 
         {/* Recent Scores */}
-        <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+        <div className="va-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-white font-semibold">Recent Exam Scores</h3>
             <Link to="/student/scores" className="text-gold text-xs hover:underline">View All →</Link>
@@ -350,17 +334,18 @@ export default function StudentDashboardHome() {
           ) : (
             <div className="space-y-3">
               {recentScores.map((sc) => {
-                const pct = Math.round((sc.marksObtained / sc.totalMarks) * 100);
+                const pct = Math.round((sc.marksObtained / (sc.maxMarks ?? sc.totalMarks ?? 100)) * 100);
+                const scoreText = `${((Number(sc.marksObtained) / Number(sc.maxMarks ?? sc.totalMarks ?? 100)) * 100).toFixed(1)} / 100`;
                 return (
                   <div key={sc._id} className="p-3 bg-white/5 rounded-xl border border-white/5">
                     <div className="flex items-center justify-between mb-1">
                       <p className="text-white text-sm font-medium">{sc.subject}</p>
-                      <span className={`badge ${pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-gold' : 'badge-red'}`}>{pct}%</span>
+                      <span className={`badge ${pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-gold' : 'badge-red'}`}>{scoreText}</span>
                     </div>
                     <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
                       <div className={`h-full rounded-full ${pct >= 75 ? 'bg-green-500' : pct >= 50 ? 'bg-gold' : 'bg-red-500'}`} style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="text-white/30 text-xs mt-1">{sc.marksObtained}/{sc.totalMarks} · {formatDate(sc.examDate)}</p>
+                    <p className="text-white/30 text-xs mt-1">{sc.marksObtained}/{sc.maxMarks ?? sc.totalMarks} · {formatDate(sc.examDate)}</p>
                   </div>
                 );
               })}
@@ -370,7 +355,7 @@ export default function StudentDashboardHome() {
       </div>
 
       {/* Upcoming Classes */}
-      <div className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-6">
+      <div className="va-card">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-white font-semibold flex items-center gap-2">
             <FiCalendar className="text-gold" size={16} /> Upcoming Classes
@@ -393,6 +378,6 @@ export default function StudentDashboardHome() {
           </div>
         )}
       </div>
-    </div>
+    </DashboardMotion>
   );
 }

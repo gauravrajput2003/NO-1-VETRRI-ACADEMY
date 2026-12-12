@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { FiShield, FiSearch } from 'react-icons/fi';
 import { getChatLogs } from '../../services/api';
 import api from '../../services/api';
+import Timestamp, { formatDaySeparator } from '../../design-system/Timestamp';
 
 function formatRelative(dateStr) {
   if (!dateStr) return '';
@@ -163,7 +164,7 @@ export default function ChatLogs() {
                       <p className="text-white/40 text-[10px] truncate mt-0.5">
                         {conv.lastMessage?.type === 'file' ? '📎 File' : conv.lastMessage?.content || 'No messages'}
                       </p>
-                      <p className="text-white/20 text-[10px] mt-0.5">{formatRelative(conv.lastMessage?.createdAt)}</p>
+                      <Timestamp mode="relative" value={conv.lastMessage?.createdAt} className="text-white/20 text-[10px] mt-0.5 block" />
                     </div>
                   </button>
                 );
@@ -208,10 +209,14 @@ export default function ChatLogs() {
                   ))
                 ) : messages.length === 0 ? (
                   <div className="text-center py-12 text-white/30 text-sm">No messages in this conversation</div>
-                ) : messages.map((msg) => {
+                ) : messages.map((msg, index) => {
                   const isTeacher = msg.sender?._id === selected.teacher?._id || msg.sender === selected.teacher?._id;
+                  const previous = messages[index - 1];
+                  const showDay = !previous || formatDaySeparator(previous.createdAt) !== formatDaySeparator(msg.createdAt);
                   return (
-                    <div key={msg._id} className={`flex ${isTeacher ? 'justify-start' : 'justify-end'}`}>
+                    <div key={msg._id}>
+                      {showDay && <div className="va-discussion-day"><span>{formatDaySeparator(msg.createdAt)}</span></div>}
+                    <div className={`flex ${isTeacher ? 'justify-start' : 'justify-end'}`}>
                       <div className="max-w-[70%]">
                         <p className={`text-[10px] mb-1 ${isTeacher ? 'text-white/30' : 'text-right text-white/30'}`}>
                           {isTeacher
@@ -230,10 +235,9 @@ export default function ChatLogs() {
                             </div>
                           ) : <p>{msg.content}</p>}
                         </div>
-                        <p className={`text-[10px] text-white/20 mt-0.5 ${!isTeacher ? 'text-right' : ''}`}>
-                          {formatRelative(msg.createdAt)}
-                        </p>
+                        <Timestamp mode="message" value={msg.createdAt} className={`text-[10px] text-white/20 mt-0.5 block ${!isTeacher ? 'text-right' : ''}`} />
                       </div>
+                    </div>
                     </div>
                   );
                 })}

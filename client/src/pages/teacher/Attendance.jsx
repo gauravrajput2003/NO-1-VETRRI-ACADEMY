@@ -6,6 +6,7 @@ import { getMyLoginLogs, getStudentClassAttendanceData, manualAttendance } from 
 import api from '../../services/api';
 import AttendanceExportBar from '../../components/AttendanceExportBar';
 import { useAuth } from '../../context/AuthContext';
+import { loginSessionDisplay, loginDurationSummary, formatAttendanceDuration } from '../../utils/loginAttendance';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const YEARS = [2024, 2025, 2026, 2027];
@@ -82,12 +83,19 @@ export default function TeacherAttendance() {
   const { user } = useAuth();
   const [tab, setTab] = useState('login');
   const [loginLogs, setLoginLogs] = useState([]);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   const [studentAttendance, setStudentAttendance] = useState([]);
   const [loginStats, setLoginStats] = useState({ days: 0, avgDuration: 0, streak: 0 });
   const [month, setMonth] = useState(new Date().getMonth());
   const [year, setYear] = useState(new Date().getFullYear());
   const [loading, setLoading] = useState(false);
   const [classFilter, setClassFilter] = useState('');
+  const [classOptions, setClassOptions] = useState([]);
+  useEffect(() => { api.get('/classes/schedule').then(({data}) => setClassOptions(data.schedules || data.classes || [])).catch(() => toast.error('Unable to load classes')); }, []);
   const [manualModal, setManualModal] = useState(null);
 
   useEffect(() => { if (tab === 'login') loadLogin(); }, [tab, month, year]);
@@ -108,29 +116,27 @@ export default function TeacherAttendance() {
   const loadStudentAttendance = async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/attendance/class/teacher-students', { params: classFilter ? { class: classFilter } : {} });
-      if (data.success) setStudentAttendance(data.attendance || []);
+      if (!classFilter) { setStudentAttendance([]); return; }
+      const { data } = await api.get(`/classes/${classFilter}/attendance`);
+      if (data.success) setStudentAttendance((data.attendance || []).map((record) => ({ ...record, student: record.studentId, duration: record.durationPresent })));
     } catch {}
     finally { setLoading(false); }
   };
 
   const handleManualSave = async ({ studentId, status, reason }) => {
-    await manualAttendance({ studentId, status, reason, date: new Date().toISOString() });
+    await manualAttendance({ classId: classFilter, studentId, status, reason });
     toast.success('Attendance marked');
     loadStudentAttendance();
   };
 
-  const formatDuration = (mins) => {
-    if (!mins) return '—';
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
-  };
+  const formatDuration = formatAttendanceDuration;
+  const displayedLogs = loginLogs.map((log) => loginSessionDisplay(log, now));
+  const durationSummary = loginDurationSummary(displayedLogs);
 
-  const loginRows = loginLogs.map((l) => ({
+  const loginRows = displayedLogs.map((l) => ({
     Date: new Date(l.loginTime).toLocaleDateString('en-IN'),
     'Login Time': new Date(l.loginTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-    'Logout Time': l.logoutTime ? new Date(l.logoutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—',
+    'Logout Time': l.logoutTime ? new Date(l.logoutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : l.ongoing ? 'Active' : 'Not recorded',
     Duration: formatDuration(l.duration),
     Device: l.device || '—',
   }));
@@ -165,7 +171,7 @@ export default function TeacherAttendance() {
           <div className="grid grid-cols-3 gap-4">
             {[
               { label: 'Days Logged In', value: loginStats.days, icon: FiCalendar, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-              { label: 'Avg Duration', value: formatDuration(loginStats.avgDuration), icon: FiClock, color: 'text-green-400', bg: 'bg-green-500/10' },
+              { label: 'Avg Duration', value: formatDuration(durationSummary.average), icon: FiClock, color: 'text-green-400', bg: 'bg-green-500/10' },
               { label: 'Current Streak 🔥', value: `${loginStats.streak} days`, icon: FiUser, color: 'text-gold', bg: 'bg-gold/10' },
             ].map((s) => (
               <div key={s.label} className="bg-[#0F1F35] rounded-2xl border border-[#1E3A5F] p-5">
@@ -177,6 +183,8 @@ export default function TeacherAttendance() {
               </div>
             ))}
           </div>
+
+          <p className="text-white/40 text-xs">Today’s active session includes elapsed time and updates every minute.{durationSummary.missing > 0 && ` ${durationSummary.missing} login records have no saved duration and are excluded from the average.`}</p>
 
           {/* Export Bar */}
           <AttendanceExportBar
@@ -202,11 +210,11 @@ export default function TeacherAttendance() {
                   {loading ? Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />) :
                     loginLogs.length === 0 ? (
                       <tr><td colSpan={5} className="text-center py-10 text-white/30">No login history found</td></tr>
-                    ) : loginLogs.map((l, i) => (
+                    ) : displayedLogs.map((l, i) => (
                       <tr key={i} className="hover:bg-white/5 transition-colors">
                         <td>{new Date(l.loginTime).toLocaleDateString('en-IN')}</td>
                         <td>{new Date(l.loginTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td>
-                        <td>{l.logoutTime ? new Date(l.logoutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : <span className="text-green-400 text-xs">Active</span>}</td>
+                        <td>{l.logoutTime ? new Date(l.logoutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : <span className={`text-xs ${l.ongoing ? 'text-green-400' : 'text-white/40'}`}>{l.ongoing ? 'Active' : 'Not recorded'}</span>}</td>
                         <td>{formatDuration(l.duration)}</td>
                         <td className="text-white/40 flex items-center gap-1.5"><FiMonitor size={12} /> {l.device || '—'}</td>
                       </tr>
@@ -229,10 +237,8 @@ export default function TeacherAttendance() {
             colorRows
           >
             <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="input-field py-1.5 text-xs">
-              <option value="">All Classes</option>
-              {['4th','5th','6th','7th','8th','9th','10th','11th','12th'].map((g) => (
-                <option key={g} value={g}>{g} Grade</option>
-              ))}
+              <option value="">Select a scheduled class</option>
+              {classOptions.map((cls) => <option key={cls._id} value={cls._id}>{cls.subject} · {cls.grade} · {new Date(cls.scheduledDate).toLocaleDateString("en-IN")}</option>)}
             </select>
           </AttendanceExportBar>
 
@@ -254,6 +260,8 @@ export default function TeacherAttendance() {
                         <td><StatusBadge status={a.status} /></td>
                         <td>
                           <button
+                            disabled={user.role !== "admin"}
+                            title={user.role !== "admin" ? "Manual class corrections require an admin" : "Correct attendance"}
                             onClick={() => setManualModal(a.student)}
                             className="text-xs border border-gold/30 text-gold px-2.5 py-1 rounded-lg hover:bg-gold/10 transition-all"
                           >

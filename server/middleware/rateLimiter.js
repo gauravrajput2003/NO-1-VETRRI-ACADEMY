@@ -2,6 +2,7 @@ const rateLimit = require('express-rate-limit');
 const { createHash } = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const { buildLoginLookup } = require('../utils/loginLookup');
+const { studentIdFromRequest } = require('../utils/notesToken');
 
 const authenticatedIds = new WeakMap();
 function getAuthenticatedId(req) {
@@ -160,7 +161,62 @@ const enquiryLimiter = rateLimit({
 });
 
 
+
+// -----------------------------------------------------------------------------
+// NOTES STORE LIMITERS
+// -----------------------------------------------------------------------------
+// Failed notes-student logins: 10 per IP + phone per 2 minutes (successes not counted).
+const notesAuthLimiter = rateLimit({
+  windowMs: 2 * 60 * 1000,
+  max: 10,
+  keyGenerator: (req) => {
+    const digest = createHash('sha256').update(String(req.body?.phone ?? '').replace(/\D/g, '').slice(-10)).digest('hex');
+    return `notes-login:${req.ip || req.socket.remoteAddress || 'unknown'}:${digest}`;
+  },
+  skipSuccessfulRequests: true,
+  message: { success: false, message: 'Too many failed login attempts. Please try again after 2 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// New notes accounts: 10 per IP per hour.
+const notesRegisterLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  keyGenerator: (req) => `notes-register:${req.ip || req.socket.remoteAddress || 'unknown'}`,
+  message: { success: false, message: 'Too many sign-ups from this network. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Orders / re-uploads: 10 per student per hour.
+const notesOrderLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => Number(process.env.NOTES_ORDER_LIMIT_PER_HOUR) || 10,
+  keyGenerator: (req) => `notes-order:${req.noteStudent ? String(req.noteStudent._id) : (req.ip || 'unknown')}`,
+  message: { success: false, message: 'Too many order submissions. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Opening a note (issues a signed PDF link). Caps bandwidth abuse and account sharing:
+// 30 opens per hour per student (anonymous sample previews: per IP).
+const notesAccessLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => Number(process.env.NOTES_ACCESS_LIMIT_PER_HOUR) || 30,
+  keyGenerator: (req) => {
+    const studentId = req.noteStudent ? String(req.noteStudent._id) : studentIdFromRequest(req);
+    return studentId ? `notes-open:${studentId}` : `notes-open-ip:${req.ip || req.socket.remoteAddress || 'unknown'}`;
+  },
+  message: { success: false, code: 'OPEN_LIMIT', message: 'You have opened too many notes this hour. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 module.exports = {
+  notesAuthLimiter,
+  notesRegisterLimiter,
+  notesOrderLimiter,
+  notesAccessLimiter,
   authLimiter,
   generalLimiter,
   enquiryLimiter,
