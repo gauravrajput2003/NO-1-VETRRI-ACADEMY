@@ -204,22 +204,22 @@ function Navbar({ user }) {
             <p className="truncate font-jakarta text-[17px] font-extrabold leading-tight text-teal-950 sm:text-[20px]">
               No.1 Vettri Academy
             </p>
-            <p className="hidden text-[13px] font-semibold text-amber-600 sm:block">Since 2003 · Tamil Nadu</p>
+            <p className="hidden text-[13px] font-semibold text-gold-700 sm:block">Since 2003 · Tamil Nadu</p>
           </div>
         </Link>
 
         <div className="hidden items-center gap-7 xl:flex">
           {navLinks.map(([label, href]) => href === '/notes' ? (
-            <Link key={href} to={href} className="group relative inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-rose-50 px-4 py-2.5 font-jakarta text-[15px] font-extrabold text-teal-950 shadow-sm shadow-amber-900/10 transition-all hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md">
-              <FiBookOpen size={17} className="text-teal-700" /> Notes <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Explore</span>
+            <Link key={href} to={href} className="group relative inline-flex items-center gap-2 rounded-xl border border-gold-400 bg-gradient-to-r from-gold-50 via-gold-100 to-rose-50 px-4 py-2.5 font-jakarta text-[15px] font-extrabold text-teal-950 shadow-sm shadow-gold-900/10 transition-all hover:-translate-y-0.5 hover:border-gold-600 hover:shadow-md">
+              <FiBookOpen size={17} className="text-teal-700" /> Notes <span className="rounded-full bg-gold-700 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Explore</span>
             </Link>
           ) : (
-            <a key={href} href={href} className="whitespace-nowrap font-jakarta text-[16px] font-bold text-teal-950 transition-colors hover:text-amber-600">{label}</a>
+            <a key={href} href={href} className="whitespace-nowrap font-jakarta text-[16px] font-bold text-teal-950 transition-colors hover:text-gold-700">{label}</a>
           ))}
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <Link to="/notes" className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 px-2.5 py-2 font-jakarta text-[13px] font-extrabold text-teal-950 shadow-sm shadow-amber-900/10 transition-all hover:-translate-y-0.5 hover:border-amber-400 xl:hidden sm:px-3.5 sm:text-[14px]">
+          <Link to="/notes" className="inline-flex items-center gap-1.5 rounded-xl border border-gold-400 bg-gradient-to-r from-gold-50 to-gold-100 px-2.5 py-2 font-jakarta text-[13px] font-extrabold text-teal-950 shadow-sm shadow-gold-900/10 transition-all hover:-translate-y-0.5 hover:border-gold-600 xl:hidden sm:px-3.5 sm:text-[14px]">
             <FiBookOpen size={17} className="text-teal-700" /> Notes
           </Link>
           <Link
@@ -230,7 +230,7 @@ function Navbar({ user }) {
           </Link>
           <a
             href="#enquiry"
-            className="hidden whitespace-nowrap rounded-xl bg-gradient-to-br from-amber-600 to-amber-500 px-6 py-3 font-jakarta text-[15px] font-extrabold text-white shadow-md shadow-amber-500/30 transition-transform hover:scale-[1.03] xl:inline-block"
+            className="hidden whitespace-nowrap rounded-xl bg-gradient-to-br from-gold-700 to-gold-600 px-6 py-3 font-jakarta text-[15px] font-extrabold text-white shadow-md shadow-gold-600/30 transition-transform hover:scale-[1.03] xl:inline-block"
           >
             📅 Free Demo
           </a>
@@ -248,11 +248,11 @@ function Navbar({ user }) {
             className="flex flex-col gap-4 border-t border-teal-900/10 bg-white px-6 py-5 xl:hidden"
           >
             {navLinks.map(([label, href]) => href === '/notes' ? (
-              <Link key={href} to={href} onClick={() => setMenuOpen(false)} className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 py-3.5 text-[17px] font-extrabold text-teal-950"><FiBookOpen size={19} className="text-teal-700" /> Explore Notes</Link>
+              <Link key={href} to={href} onClick={() => setMenuOpen(false)} className="flex items-center justify-center gap-2 rounded-xl border border-gold-400 bg-gradient-to-r from-gold-50 to-gold-100 py-3.5 text-[17px] font-extrabold text-teal-950"><FiBookOpen size={19} className="text-teal-700" /> Explore Notes</Link>
             ) : (
               <a key={href} href={href} onClick={() => setMenuOpen(false)} className="border-b border-teal-950/10 py-2.5 text-[17px] font-bold text-teal-950">{label}</a>
             ))}
-            <a href="#enquiry" onClick={() => setMenuOpen(false)} className="rounded-xl bg-gradient-to-br from-amber-600 to-amber-500 py-3.5 text-center text-[16px] font-extrabold text-white">
+            <a href="#enquiry" onClick={() => setMenuOpen(false)} className="rounded-xl bg-gradient-to-br from-gold-700 to-gold-600 py-3.5 text-center text-[16px] font-extrabold text-white">
               📅 Book Free Demo
             </a>
             <Link
