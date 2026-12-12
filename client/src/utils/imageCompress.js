@@ -1,3 +1,5 @@
+import { COPY } from '../pages/notes/notesCopy';
+
 // Client-side image compression (saves upload time and Cloudinary storage).
 const loadBitmap = async (file) => {
   if (window.createImageBitmap) {
@@ -20,7 +22,7 @@ export async function compressImage(file, { maxSide = 1600, quality = 0.7 } = {}
   if (!file.type.startsWith('image/')) return file;
   let bitmap;
   try { bitmap = await loadBitmap(file); } catch {
-    throw new Error('We could not read that image. Please choose a JPG or PNG screenshot.');
+    throw new Error(COPY.errors.imageUnreadable);
   }
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');

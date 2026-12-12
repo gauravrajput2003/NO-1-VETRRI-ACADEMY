@@ -288,3 +288,15 @@
   .ns-sticky-bar .ns-button{flex:1;min-height:50px;padding:12px 14px;font-size:15px}
   .ns-sticky-wa{flex:none;width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:#1fa855;color:#fff!important}
 }
+
+/* "What is this?" strip: answers who / what / how / when, right under the hero */
+.ns-what{background:#fff;border-top:1px solid var(--ns-line);border-bottom:1px solid var(--ns-line);padding:20px clamp(16px,6.5vw,120px)}
+.ns-what ul{list-style:none;margin:0 auto;padding:0;max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ns-what li{display:flex;gap:12px;align-items:flex-start}
+.ns-what-icon{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#e2efea;color:var(--ns-teal)}
+.ns-what li:nth-child(2) .ns-what-icon{background:#f8e7ed;color:var(--ns-pink)}
+.ns-what li:nth-child(3) .ns-what-icon{background:#fdf1d6;color:#a8741a}
+.ns-what h2{font:700 15px/1.3 'DM Sans',sans-serif;margin:0 0 3px;color:var(--ns-ink)}
+.ns-what p{margin:0;color:#5c716a;font-size:14px;line-height:1.5}
+@media (max-width:1000px){.ns-what ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ns-what ul{grid-template-columns:1fr;gap:14px}.ns-what{padding-top:18px;padding-bottom:18px}}
