@@ -18,7 +18,7 @@ router.get('/settings', c.getPublicSettings);
 // Student auth
 router.post('/auth/register', notesRegisterLimiter, [
   body('name').trim().notEmpty().withMessage('Please enter your name.'),
-  body('phone').trim().notEmpty().withMessage('Phone number is required.'),
+  body('phone').trim().notEmpty().withMessage('Please enter your mobile number.'),
   body('password').isString().isLength({ min: 6, max: 72 }).withMessage('Password must be at least 6 characters.'),
   check,
 ], c.registerStudent);

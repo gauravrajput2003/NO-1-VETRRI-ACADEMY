@@ -33,7 +33,7 @@ const screenshotUpload = multer({
     if (file.fieldname !== 'screenshot') return cb(rejection('Unexpected file field.'));
     return [...IMAGE_MIME, 'application/pdf'].includes(file.mimetype)
       ? cb(null, true)
-      : cb(rejection('Upload the payment screenshot as an image (JPG, PNG, WebP) or a PDF.'));
+      : cb(rejection('Please send your payment screenshot as a JPG, PNG or WebP picture.'));
   },
 });
 
@@ -41,10 +41,10 @@ const screenshotUpload = multer({
 const runUpload = (middleware) => (req, res, next) => middleware(req, res, (error) => {
   if (!error) return next();
   if (error.code === 'LIMIT_FILE_SIZE') {
-    const message = error.field === 'pdf' ? pdfTooLargeMessage() : 'File is too large. Screenshots must be 5MB or smaller.';
+    const message = error.field === 'pdf' ? pdfTooLargeMessage() : 'This file is too big. Please send a file under 5 MB.';
     return res.status(413).json({ success: false, message });
   }
-  if (error instanceof multer.MulterError) return res.status(400).json({ success: false, message: 'Invalid upload. Check the file and try again.' });
+  if (error instanceof multer.MulterError) return res.status(400).json({ success: false, message: 'We could not use this file. Please check it and try again.' });
   if (error.isUploadError) return res.status(400).json({ success: false, message: error.message });
   return next(error);
 });
