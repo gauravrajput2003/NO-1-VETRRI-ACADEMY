@@ -185,6 +185,8 @@
 .ns-input-sm{width:180px!important;min-height:40px!important;padding:8px 12px!important;font-size:14px!important}
 .ns-subtitle{font-family:'Playfair Display',serif;font-size:30px;margin:10px 0 18px}
 .ns-subject-group{margin-bottom:30px}.ns-subject-group>h3{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ns-teal);margin-bottom:12px}
+.ns-new-here{margin-top:18px;background:#fdf4dd;border-color:#f0d9b5;justify-items:start}
+.ns-new-here .ns-button{width:100%}
 .ns-password-box{margin:30px 0 14px;background:#fff;border:1px solid var(--ns-line);border-radius:12px;padding:0 18px}
 .ns-password-box summary{cursor:pointer;padding:15px 0;font-weight:700}.ns-password-box form{padding-bottom:18px;max-width:420px}
 

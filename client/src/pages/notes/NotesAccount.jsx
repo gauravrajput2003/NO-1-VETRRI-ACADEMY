@@ -32,9 +32,15 @@ function LoginForm() {
         <button className="ns-button ns-button-primary" type="submit" disabled={busy}>{busy && <Loader2 className="ns-spin" size={18} />}Log in</button>
         <p className="ns-hint">
           Forgot your password? {forgot ? <a href={forgot} target="_blank" rel="noreferrer">Message us on WhatsApp</a> : 'Contact the academy'} and we will send a temporary one.
-          {' '}New here? <Link to="/notes#store">Browse the notes</Link>.
         </p>
       </form>
+      <div className="ns-panel ns-new-here">
+        <h2>New here?</h2>
+        <p className="ns-hint">You do not need to sign up first. Pick your class, pay by UPI and your account is created in the same steps.</p>
+        <Link className="ns-button ns-button-primary" to="/notes/checkout?class=10">Unlock Class 10 notes <ArrowRight size={18} /></Link>
+        <Link className="ns-button ns-button-quiet" to="/notes/checkout?class=12">Unlock Class 12 notes <ArrowRight size={18} /></Link>
+        <Link className="ns-text-button" to="/notes#store">Or browse the free samples first</Link>
+      </div>
     </section>
   );
 }
