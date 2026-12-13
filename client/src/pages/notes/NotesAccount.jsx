@@ -10,6 +10,7 @@ import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
 import { useNotesSettings } from './useNotesSettings';
 import { COPY, boardName } from './notesCopy';
+import { CLASS_12_ENABLED } from './notesConfig';
 
 const A = COPY.account;
 
@@ -41,7 +42,7 @@ function LoginForm() {
         <h2>{A.newHereTitle}</h2>
         <p className="ns-hint">{A.newHereText}</p>
         <Link className="ns-button ns-button-primary" to="/notes/checkout?class=10">{COPY.store.getNotes(10)} <ArrowRight size={18} /></Link>
-        <Link className="ns-button ns-button-quiet" to="/notes/checkout?class=12">{COPY.store.getNotes(12)} <ArrowRight size={18} /></Link>
+        {CLASS_12_ENABLED && <Link className="ns-button ns-button-quiet" to="/notes/checkout?class=12">{COPY.store.getNotes(12)} <ArrowRight size={18} /></Link>}
         <Link className="ns-text-button" to="/notes#store">{A.browse}</Link>
       </div>
     </section>

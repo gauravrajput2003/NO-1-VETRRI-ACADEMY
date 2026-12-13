@@ -2,6 +2,7 @@ const Note = require('../models/Note');
 const NoteStudent = require('../models/NoteStudent');
 const NoteAccess = require('../models/NoteAccess');
 const NoteOrder = require('../models/NoteOrder');
+const NoteCounter = require('../models/NoteCounter');
 const storage = require('../services/notesStorage');
 const { getSettings, resolveWhatsapp, getPrice, buildUpiLink } = require('../services/notesSettingsService');
 const { signNoteToken } = require('../utils/notesToken');
@@ -217,7 +218,23 @@ const openNote = async (req, res) => {
   } catch (error) { serverError(res, 'openNote', error); }
 };
 
+// Free-sample clicks: a plain counter per board and per button. No names, numbers or IP addresses are stored.
+const SAMPLE_BOARDS = ['cbse', 'matric'];
+const SAMPLE_SOURCES = ['bar', 'header', 'hero', 'sticky', 'section'];
+const recordSampleClick = async (req, res) => {
+  try {
+    const board = String(req.body?.board || '');
+    const source = String(req.body?.source || '');
+    if (!SAMPLE_BOARDS.includes(board) || !SAMPLE_SOURCES.includes(source)) return fail(res, 400, 'Unknown sample.');
+    await Promise.all([
+      NoteCounter.updateOne({ key: `sample-click-${board}` }, { $inc: { seq: 1 } }, { upsert: true }),
+      NoteCounter.updateOne({ key: `sample-click-${board}-${source}` }, { $inc: { seq: 1 } }, { upsert: true }),
+    ]);
+    res.status(204).end();
+  } catch (error) { serverError(res, 'recordSampleClick', error); }
+};
+
 module.exports = {
-  listNotes, getPublicSettings, registerStudent, loginStudent, getMyProfile, changePassword,
+  recordSampleClick, listNotes, getPublicSettings, registerStudent, loginStudent, getMyProfile, changePassword,
   getCheckoutInfo, getMyLibrary, openNote, publicNote, priceKey,
 };

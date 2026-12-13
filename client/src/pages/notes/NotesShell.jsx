@@ -1,22 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { MessageCircle, UserRound } from 'lucide-react';
-import academyLogo from '../../assets/academy-logo.png';
+import { BookOpen, Menu, MessageCircle, UserRound, X } from 'lucide-react';
+import academyLogo from './academy-logo-96.webp';
 import { whatsappLink } from '../../services/notesApi';
 import { useNotesSettings } from './useNotesSettings';
 import { useNotesAuth } from './NotesAuthContext';
+import SampleLink from './SampleLink';
+import { SAMPLE_FILES } from './notesConfig';
 import { COPY } from './notesCopy';
 import './notes-store.css';
 
+const BAR_KEY = 'ns-announce-closed';
+const readClosed = () => { try { return sessionStorage.getItem(BAR_KEY) === '1'; } catch { return false; } };
+
 /**
  * Shared frame for every /notes page.
- *  - sample:    a published free sample note ({ id }) -> adds a "Free sample" nav link
+ *  - announce:  the slim "Try a free sample" bar above the header (store page only; can be closed for the session)
  *  - stickyBar: the store page renders a mobile bottom bar; this makes room for it and hides the floating help button
  */
-export default function NotesShell({ title, children, minimal = false, sample = null, stickyBar = false }) {
+export default function NotesShell({ title, children, minimal = false, stickyBar = false, announce = false }) {
   const settings = useNotesSettings();
   const { student } = useNotesAuth();
   const help = whatsappLink(settings.whatsappNumber, COPY.whatsapp.help);
+  const [closed, setClosed] = useState(readClosed);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sample = SAMPLE_FILES.cbse;
+  const account = student ? COPY.nav.myNotes : COPY.nav.login;
 
   useEffect(() => {
     const previous = document.title;
@@ -24,26 +33,53 @@ export default function NotesShell({ title, children, minimal = false, sample = 
     return () => { document.title = previous; };
   }, [title]);
 
+  const close = () => { try { sessionStorage.setItem(BAR_KEY, '1'); } catch { /* private mode */ } setClosed(true); };
+
   return (
     <main className={`ns-page${stickyBar ? ' ns-has-sticky' : ''}`}>
-      <header className="ns-header">
-        <Link to="/notes" className="ns-brand" aria-label="No.1 Vettri Academy notes">
-          <img src={academyLogo} alt="" />
-          <span>No.1 Vettri Academy<small>{COPY.brand.tagline}</small></span>
-        </Link>
-        <nav aria-label="Notes">
-          {!minimal && <a className="ns-nav-link ns-hide-sm" href="/notes#store">{COPY.nav.notes}</a>}
-          {!minimal && sample && <Link className="ns-nav-link ns-nav-sample ns-hide-sm" to={`/notes/read/${sample.id}`}>{COPY.nav.sample}</Link>}
-          {!minimal && <a className="ns-nav-link ns-hide-md" href="/notes#how">{COPY.nav.how}</a>}
-          {!minimal && <a className="ns-nav-link ns-hide-md" href="/notes#faq">{COPY.nav.faq}</a>}
-          <NavLink to="/notes/my" className="ns-header-cta"><UserRound size={17} /> <span>{student ? COPY.nav.myNotes : COPY.nav.login}</span></NavLink>
-        </nav>
-      </header>
+      <div className="ns-top">
+        {announce && !closed && (
+          <div className="ns-announce" role="region" aria-label="Free sample">
+            <SampleLink source="bar" className="ns-announce-link">
+              <BookOpen size={18} aria-hidden="true" />
+              <span>{COPY.announce.text(sample.pages)}</span>
+              <span className="ns-announce-btn">{COPY.announce.button}</span>
+            </SampleLink>
+            <button type="button" className="ns-announce-close" onClick={close} aria-label={COPY.announce.dismiss}><X size={18} /></button>
+          </div>
+        )}
+        <header className="ns-header">
+          <Link to="/notes" className="ns-brand" aria-label="No.1 Vettri Academy notes">
+            <img src={academyLogo} alt="" width="46" height="46" />
+            <span>No.1 Vettri Academy<small>{COPY.brand.tagline}</small></span>
+          </Link>
+          <nav aria-label="Notes">
+            {!minimal && <a className="ns-nav-link ns-hide-sm" href="/notes#store">{COPY.nav.notes}</a>}
+            {!minimal && <a className="ns-nav-link ns-hide-md" href="/notes#how">{COPY.nav.how}</a>}
+            {!minimal && <a className="ns-nav-link ns-hide-md" href="/notes#faq">{COPY.nav.faq}</a>}
+            {!minimal && <SampleLink source="header" className="ns-sample-pill"><BookOpen size={18} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>}
+            <NavLink to="/notes/my" className={`ns-header-cta${minimal ? '' : ' ns-login-desktop'}`}><UserRound size={17} /> <span>{account}</span></NavLink>
+            {!minimal && (
+              <button type="button" className="ns-menu-toggle" aria-expanded={menuOpen} aria-controls="ns-menu" aria-label="Menu" onClick={() => setMenuOpen((v) => !v)}>
+                {menuOpen ? <X size={22} /> : <Menu size={22} />}
+              </button>
+            )}
+          </nav>
+          {!minimal && (
+            <div id="ns-menu" className={`ns-menu${menuOpen ? ' is-open' : ''}`}>
+              <a href="/notes#store" onClick={() => setMenuOpen(false)}>{COPY.nav.notes}</a>
+              <a href="/notes#how" onClick={() => setMenuOpen(false)}>{COPY.nav.how}</a>
+              <a href="/notes#faq" onClick={() => setMenuOpen(false)}>{COPY.nav.faq}</a>
+              <Link to="/notes/my" onClick={() => setMenuOpen(false)}><UserRound size={18} /> {account}</Link>
+            </div>
+          )}
+        </header>
+      </div>
 
       {children}
 
       <footer className="ns-footer">
-        <Link to="/" className="ns-brand"><img src={academyLogo} alt="" /><span>No.1 Vettri Academy<small>{COPY.brand.tagline}</small></span></Link>
+        <Link to="/" className="ns-brand"><img src={academyLogo} alt="" width="46" height="46" /><span>No.1 Vettri Academy<small>{COPY.brand.tagline}</small></span></Link>
         <span>
           {COPY.footer.line}
           {help && <> · {COPY.footer.help} <a className="ns-footer-wa" href={help} target="_blank" rel="noreferrer">{COPY.footer.whatsapp}</a></>}

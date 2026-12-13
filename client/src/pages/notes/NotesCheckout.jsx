@@ -11,6 +11,7 @@ import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
 import { useNotesSettings } from './useNotesSettings';
 import { COPY, boardName } from './notesCopy';
+import { CLASS_12_ENABLED } from './notesConfig';
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const C = COPY.checkout;
@@ -88,7 +89,7 @@ export default function NotesCheckout() {
   const settings = useNotesSettings();
   const { student, ready } = useNotesAuth();
 
-  const [classLevel, setClassLevel] = useState(params.get('class') === '12' ? 12 : 10);
+  const [classLevel, setClassLevel] = useState(CLASS_12_ENABLED && params.get('class') === '12' ? 12 : 10);
   const [edition, setEdition] = useState(['cbse', 'matric'].includes(params.get('edition')) ? params.get('edition') : '');
   const [step, setStep] = useState(1);
   const [copied, setCopied] = useState(false);
@@ -175,7 +176,7 @@ export default function NotesCheckout() {
           <div className="ns-panel">
             <h2>{C.step1}</h2>
             <div className="ns-choice-row" role="radiogroup" aria-label="Class">
-              {[10, 12].map((level) => (
+              {(CLASS_12_ENABLED ? [10, 12] : [10]).map((level) => (
                 <button key={level} type="button" role="radio" aria-checked={classLevel === level} className={classLevel === level ? 'is-active' : ''} onClick={() => { setClassLevel(level); if (level === 12) setEdition(''); }}>
                   <strong>{C.classCard(level)}</strong><span>{C.classCardSub}</span>
                 </button>

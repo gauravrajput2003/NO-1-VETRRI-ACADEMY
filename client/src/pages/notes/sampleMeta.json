@@ -1,0 +1,54 @@
+{
+  "cbse": {
+    "version": "v1",
+    "source": "Sample 10th Cbse Maths E-book.pdf",
+    "url": "/notes/samples/cbse-maths-class10-sample.v1.pdf",
+    "previewUrl": "/notes/samples/cbse-maths-class10-sample.v1-p1.webp",
+    "previewWidth": 720,
+    "previewHeight": 1025,
+    "bytes": 15441218,
+    "pages": 114,
+    "pageWidth": 595,
+    "pageHeight": 847,
+    "hasOutline": false,
+    "scannedImages": true,
+    "sha256": "bf345ee8df53ed6a624e7c8df0b7d0831c5e40e98d7f7b83cc456c9d4e56f81a",
+    "originalBytes": 15441218,
+    "originalSha256": "bf345ee8df53ed6a624e7c8df0b7d0831c5e40e98d7f7b83cc456c9d4e56f81a",
+    "optimized": false
+  },
+  "matric": {
+    "version": "v1",
+    "source": "Sample-10th-Matriculation- maths -Ebook.pdf",
+    "url": "/notes/samples/matric-maths-class10-sample.v1.pdf",
+    "previewUrl": "/notes/samples/matric-maths-class10-sample.v1-p1.webp",
+    "previewWidth": 720,
+    "previewHeight": 1038,
+    "bytes": 3897064,
+    "pages": 33,
+    "pageWidth": 595,
+    "pageHeight": 857,
+    "hasOutline": false,
+    "scannedImages": true,
+    "sha256": "028c778c1f49daff2622d71566beb597fe1325cdeb5f05567ef53c7c95511da3",
+    "originalBytes": 3897064,
+    "originalSha256": "028c778c1f49daff2622d71566beb597fe1325cdeb5f05567ef53c7c95511da3",
+    "optimized": false
+  },
+  "covers": {
+    "cbse-cover": {
+      "url": "/notes/cbsemaths/cbse-cover.webp",
+      "width": 520,
+      "height": 780,
+      "bytes": 86128,
+      "jpegBytes": 270128
+    },
+    "matriculation-cover": {
+      "url": "/notes/cbsemaths/matriculation-cover.webp",
+      "width": 520,
+      "height": 780,
+      "bytes": 102166,
+      "jpegBytes": 311411
+    }
+  }
+}

@@ -1,6 +1,22 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import fs from 'fs'
+
+// The original sample (with spaces in its name) stays in the repo as the input for "npm run optimize:sample",
+// but the site only uses the clean copy in /notes/samples. Do not ship the 15 MB original twice.
+const dropSpacedOriginal = () => {
+  let outDir = 'dist';
+  return {
+    name: 'drop-spaced-original-sample',
+    apply: 'build',
+    configResolved(config) { outDir = path.resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      fs.rmSync(path.join(outDir, 'notes/cbsemaths/Sample 10th Cbse Maths E-book.pdf'), { force: true });
+      fs.rmSync(path.join(outDir, 'notes/matricmaths'), { recursive: true, force: true });
+    },
+  };
+};
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -22,7 +38,7 @@ export default defineConfig(({ mode }) => {
       },
     },
   },
-  plugins: [react()],
+  plugins: [react(), dropSpacedOriginal()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

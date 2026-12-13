@@ -11,6 +11,11 @@
  * Anything written as a function takes the value it needs, for example (n) => `Get Class ${n} notes`.
  */
 
+import { CLASS_12_ENABLED } from './notesConfig';
+
+// While Class 12 is switched off (notesConfig.js) the student pages talk about Class 10 only.
+const WHO = CLASS_12_ENABLED ? 'Class 10 and Class 12' : 'Class 10';
+
 export const COPY = {
   brand: { tagline: 'LEARN WITH CLARITY · SINCE 2003' },
 
@@ -18,14 +23,16 @@ export const COPY = {
 
   // ── Landing: hero ──────────────────────────────────────────────────────────
   hero: {
-    eyebrow: 'CLASS 10 AND CLASS 12 · BOARD EXAM NOTES',
+    eyebrow: `${WHO.toUpperCase()} · BOARD EXAM NOTES`,
     h1: ['Clear notes for your board exams.', 'Simple. Complete. Easy to revise.'],
-    sub: 'Study notes for Class 10 and Class 12, made with experienced teachers. Learn each chapter, see solved examples, and practice questions. All in one place on your phone.',
+    sub: `Study notes for ${WHO}, made with experienced teachers. Learn each chapter, see solved examples, and practice questions. All in one place on your phone.`,
     primary: 'Get my class notes',
-    sample: 'Read a free sample',
+    sample: 'Try free sample',
+    download: (size) => `Download PDF (${size})`,
+    helper: 'Free. No sign-up. Opens right away.',
     chips: ['Chapter summaries and important formulas', 'Solved examples and practice questions', 'Pay by UPI. Read after we confirm your payment.'],
     imageAlt: 'No.1 Vettri board exam notes guide cover',
-    badgeTop: ['10', '12'],
+    badgeTop: CLASS_12_ENABLED ? ['10', '12'] : ['10'],
     badgeSmall: 'LEARN · SOLVE · PRACTICE',
   },
 
@@ -33,7 +40,7 @@ export const COPY = {
   what: {
     ariaLabel: 'What is this?',
     items: [
-      { icon: 'users', title: 'Who is it for?', text: 'Students of Class 10 and Class 12 (CBSE and Matriculation).' },
+      { icon: 'users', title: 'Who is it for?', text: `Students of ${WHO} (CBSE and Matriculation).` },
       { icon: 'book', title: 'What do you get?', text: 'Notes for every subject in your class, to read on your phone.' },
       { icon: 'card', title: 'How do you pay?', text: 'Pay with any UPI app. Send us the payment screenshot.' },
       { icon: 'clock', title: 'When can you read?', text: 'As soon as we confirm your payment.' },
@@ -88,7 +95,7 @@ export const COPY = {
     badgeLocked: 'Opens after payment',
     badgeOpen: 'Open',
     badgeSample: 'FREE SAMPLE. Read now.',
-    readSample: 'Read the free sample',
+    readSample: 'Try free sample',
     readNow: 'Read now',
     pages: (n) => `${n} pages`,
     cardMeta: (subject, level, board) => `${subject} · Class ${level} · ${board}`,
@@ -145,7 +152,7 @@ export const COPY = {
     eyebrow: 'QUESTIONS',
     titleStart: 'Common',
     titleAccent: 'questions.',
-    sample: ['Can I see a sample first?', 'Yes. Open a free sample on this page before you pay.'],
+    sample: ['Can I see a sample first?', 'Yes. Tap Try free sample at the top of this page. It is free and needs no sign-up.'],
     afterPay: ['What do I get after I pay?', 'All notes for your class and board, and new notes the academy adds later.'],
     howLong: ['How long until I can read?'],
     howLongTime: (time) => `We confirm payments by hand. It is usually ${time}.`,
@@ -158,7 +165,51 @@ export const COPY = {
   },
 
   footer: { line: 'Since 2003', help: 'Need help?', whatsapp: 'Message us on WhatsApp', floating: 'Need help?', floatingAria: 'Message us on WhatsApp' },
-  sticky: { whatsappAria: 'Message us on WhatsApp' },
+  sticky: { sample: 'Try free sample', get: 'Get notes', whatsappAria: 'Message us on WhatsApp' },
+
+  // â”€â”€ Free sample: announcement bar, sample section, reader â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  announce: {
+    text: (n) => `Try a free sample of the CBSE Maths book. Read ${n} pages now.`,
+    button: 'Try free sample',
+    dismiss: 'Close this message',
+  },
+  sampleSection: {
+    eyebrow: 'FREE SAMPLE',
+    title: 'Read before you buy.',
+    text: (n) => `Try ${n} pages of the real book for free.`,
+    textBoth: 'Try the real books for free. Pick your board.',
+    cardTitle: (book) => `Class 10 ${book}`,
+    cardMeta: (n, size) => `${n} pages · ${size} · Free`,
+    book: { cbse: 'CBSE Maths', matric: 'Matriculation Maths' },
+    previewAlt: (book) => `First page of the ${book} sample book`,
+    meta: (book, n, size) => `Class 10 ${book} · ${n} pages · ${size}`,
+    notStarting: 'Download not starting?',
+    openNewTab: 'Open in a new tab',
+    matricTitle: 'Sample for Matriculation is coming soon.',
+    matricText: 'Message us on WhatsApp.',
+    matricWhatsapp: 'Hi No.1 Vettri Academy, please tell me when the Matriculation sample is ready.',
+  },
+  reader: {
+    title: 'Free sample',
+    back: 'Back',
+    page: (p, n) => `Page ${p} of ${n}`,
+    goTo: 'Go to page',
+    go: 'Go',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    night: 'Night reading',
+    download: 'Download PDF',
+    newTab: 'Open in new tab',
+    loading: (n) => `Loading page 1 of ${n}`,
+    getNotes: (n) => `Get Class ${n} notes`,
+    continueFrom: (p) => `Continue from page ${p}`,
+    startOver: 'Start from page 1',
+    endTitle: 'That was the free sample. Get the full book to continue.',
+    trouble: 'Having trouble?',
+    troubleLink: "Open in your phone's PDF app",
+    loadFailed: 'We could not open the sample. Please check your internet and try again.',
+    retry: 'Try again',
+  },
 
   // ── WhatsApp messages (sent from the student's phone) ───────────────────────
   whatsapp: {

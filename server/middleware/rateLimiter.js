@@ -212,7 +212,18 @@ const notesAccessLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+// Free-sample click counter: 120 per IP per hour (it only adds 1 to a counter).
+const notesSampleClickLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 120,
+  keyGenerator: (req) => `notes-sample:${req.ip || req.socket.remoteAddress || 'unknown'}`,
+  message: { success: false, message: 'Too many requests. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
+  notesSampleClickLimiter,
   notesAuthLimiter,
   notesRegisterLimiter,
   notesOrderLimiter,

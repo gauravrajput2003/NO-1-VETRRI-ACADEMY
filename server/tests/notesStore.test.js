@@ -494,3 +494,17 @@ test('replacing a PDF and deleting a note delete the Cloudinary assets', async (
   const flags = await call('PATCH', `/api/admin/notes/${state.cbse.id}/flags`, { token: adminToken, json: { isSample: true } });
   assert.equal(flags.data.note.isSample, true);
 });
+
+test('free-sample click counter: anonymous, only known buttons, shows in admin usage', async () => {
+  for (const source of ['bar', 'header', 'hero', 'sticky', 'section', 'hero']) {
+    const r = await call('POST', '/api/notes/sample-click', { json: { board: 'cbse', source } });
+    assert.equal(r.status, 204, source);
+  }
+  assert.equal((await call('POST', '/api/notes/sample-click', { json: { board: 'icse', source: 'hero' } })).status, 400, 'unknown board');
+  assert.equal((await call('POST', '/api/notes/sample-click', { json: { board: 'matric', source: 'section' } })).status, 204, 'matric sample');
+  assert.equal((await call('POST', '/api/notes/sample-click', { json: { board: 'cbse', source: 'x' } })).status, 400, 'unknown button');
+  const usage = await call('GET', '/api/admin/notes/usage', { token: adminToken });
+  assert.equal(usage.data.usage.sampleClicks, 6);
+  const saved = await mongoose.connection.db.collection('notecounters').find({ key: /^sample-click-/ }).toArray();
+  assert.ok(saved.every((row) => Object.keys(row).every((k) => ['_id', 'key', 'seq', '__v'].includes(k))), 'only counters are stored, no personal data');
+});
