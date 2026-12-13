@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, MessageCircle, Plus, Send, Paperclip } from 'lucide-react';
-import { Avatar, Badge, Button, EmptyState, Modal, PageHeader, Skeleton, StatusChip } from '../../design-system/components';
+import { Avatar, Badge, Button, EmptyState, IconButton, Modal, PageHeader, Skeleton, StatusChip } from '../../design-system/components';
 import Timestamp, { formatDaySeparator } from '../../design-system/Timestamp';
 import './discussions.css';
 import toast from 'react-hot-toast';
