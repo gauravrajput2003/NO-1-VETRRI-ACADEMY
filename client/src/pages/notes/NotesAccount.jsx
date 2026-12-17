@@ -10,6 +10,7 @@ import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
 import { useNotesSettings } from './useNotesSettings';
 import { COPY, boardName } from './notesCopy';
+import BuyButton from './BuyButton';
 import { CLASS_12_ENABLED } from './notesConfig';
 
 const A = COPY.account;
@@ -41,8 +42,8 @@ function LoginForm() {
       <div className="ns-panel ns-new-here">
         <h2>{A.newHereTitle}</h2>
         <p className="ns-hint">{A.newHereText}</p>
-        <Link className="ns-button ns-button-primary" to="/notes/checkout?class=10">{COPY.store.getNotes(10)} <ArrowRight size={18} /></Link>
-        {CLASS_12_ENABLED && <Link className="ns-button ns-button-quiet" to="/notes/checkout?class=12">{COPY.store.getNotes(12)} <ArrowRight size={18} /></Link>}
+        <BuyButton />
+        {CLASS_12_ENABLED && <BuyButton classLevel={12} />}
         <Link className="ns-text-button" to="/notes#store">{A.browse}</Link>
       </div>
     </section>
@@ -115,7 +116,12 @@ function OrderBanner({ order }) {
       <div className="ns-order-main">
         <strong>{label} <span className="ns-order-id-sm">{order.orderId}</span></strong>
         {order.status === 'PENDING' && <p>{A.pending} {wa && <a href={wa} target="_blank" rel="noreferrer">{A.askWhatsapp}</a>}</p>}
-        {order.status === 'APPROVED' && <p>{A.approved}</p>}
+        {order.status === 'APPROVED' && (
+          <>
+            <p>{A.approved}</p>
+            <button type="button" className="ns-button ns-button-primary ns-btn-sm" onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: 'smooth' })}>{A.openEbook} <ArrowRight size={16} /></button>
+          </>
+        )}
         {order.status === 'REJECTED' && (
           <>
             <p><b>{A.rejected}</b> {order.rejectReason || A.rejectedDefault}</p>
@@ -216,7 +222,7 @@ export default function NotesAccount() {
           <div className="ns-orders"><article className="ns-order"><div className="ns-order-icon"><BookOpen size={26} /></div><div className="ns-order-main"><strong>{A.noOrdersTitle}</strong><p>{A.noOrdersText} <Link to="/notes#store">{A.browseNotes}</Link></p></div></article></div>
         )}
 
-        <h2 className="ns-subtitle">{A.libraryTitle}</h2>
+        <h2 className="ns-subtitle" id="library">{A.libraryTitle}</h2>
         <Library />
 
         <details className="ns-password-box">

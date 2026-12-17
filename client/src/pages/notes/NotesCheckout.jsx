@@ -16,6 +16,16 @@ import { CLASS_12_ENABLED } from './notesConfig';
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const C = COPY.checkout;
 
+// "How you get your E-book": the same three steps as the FAQ, in plain words.
+function DeliveryBox() {
+  return (
+    <aside className="ns-delivery" aria-label={COPY.delivery.title}>
+      <h2>{COPY.delivery.title}</h2>
+      <ol>{COPY.delivery.steps.map((line) => <li key={line}>{line}</li>)}</ol>
+    </aside>
+  );
+}
+
 function Stepper({ step }) {
   return (
     <ol className="ns-stepper" aria-label={C.stepsAria}>
@@ -171,6 +181,7 @@ export default function NotesCheckout() {
         <Link to="/notes#store" className="ns-back"><ArrowLeft size={16} /> {C.backToNotes}</Link>
         <h1>{C.title(classLevel)}</h1>
         <Stepper step={step} />
+        {step < 4 && <DeliveryBox />}
 
         {step === 1 && (
           <div className="ns-panel">
@@ -272,12 +283,17 @@ export default function NotesCheckout() {
           <div className="ns-panel ns-done">
             <CheckCircle2 size={54} aria-hidden="true" />
             <h2>{C.doneTitle}</h2>
+            <p className="ns-status-pill" role="status">{C.statusTitle}</p>
+            <ol className="ns-dots" aria-label={C.dotsAria}>
+              {C.dots.map((label, index) => <li key={label} className={index === 0 ? 'done' : index === 1 ? 'current' : ''}><span aria-hidden="true" />{label}</li>)}
+            </ol>
             <p>{C.doneText(done.verificationHours)}</p>
             <code className="ns-order-id">{done.order.orderId}</code>
             <div className="ns-actions ns-actions-center">
               {doneWa && <a className="ns-button ns-button-primary" href={doneWa} target="_blank" rel="noreferrer"><MessageCircle size={18} /> {C.messageUs}</a>}
               <Link className="ns-button ns-button-quiet" to="/notes/my">{C.seeStatus}</Link>
             </div>
+            <DeliveryBox />
             <p className="ns-hint">{C.doneHint(student?.phone)}</p>
           </div>
         )}

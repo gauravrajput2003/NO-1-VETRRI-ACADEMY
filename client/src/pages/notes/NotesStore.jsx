@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { MotionConfig, motion } from 'framer-motion';
 import {
@@ -9,6 +9,7 @@ import {
 import { fetchNotes, whatsappLink } from '../../services/notesApi';
 import NotesShell from './NotesShell';
 import SampleLink from './SampleLink';
+import BuyButton from './BuyButton';
 import { useNotesSettings } from './useNotesSettings';
 import { CLASS_12_ENABLED, COVERS, SAMPLE_FILES, formatMb } from './notesConfig';
 import { COPY } from './notesCopy';
@@ -52,7 +53,7 @@ function NoteCard({ note }) {
           {note.pageCount > 0 && <small>{t.pages(note.pageCount)}</small>}
           {canRead
             ? <Link className="ns-link-button" to={`/notes/read/${note.id}`}>{note.isSample ? t.readSample : t.readNow} <ArrowRight size={16} /></Link>
-            : <Link className="ns-link-button ns-link-muted" to={checkout}>{t.getNotes(note.classLevel)} <ArrowRight size={16} /></Link>}
+            : <Link className="ns-link-button ns-link-muted" to={checkout}>{COPY.buy.label} <ArrowRight size={16} /></Link>}
         </div>
       </div>
     </article>
@@ -66,6 +67,8 @@ const buildFaq = ({ verificationTime }) => {
   return [
     f.sample,
     f.afterPay,
+    f.how,
+    f.why,
     [f.howLong[0], verificationTime ? f.howLongTime(verificationTime) : f.howLongDefault],
     f.locked,
     f.download,
@@ -75,7 +78,6 @@ const buildFaq = ({ verificationTime }) => {
 };
 
 export default function NotesStore() {
-  const navigate = useNavigate();
   const settings = useNotesSettings();
   const [classLevel, setClassLevel] = useState(10);
   const [board, setBoard] = useState('all');
@@ -111,7 +113,6 @@ export default function NotesStore() {
   const allUnlocked = classNotes.length > 0 && classNotes.every((n) => n.unlocked);
 
   const choose = (level) => { setClassLevel(level); setBoard('all'); setSubject('all'); };
-  const unlock = () => navigate(`/notes/checkout?class=${classLevel}${classLevel === 10 && board !== 'all' ? `&edition=${board}` : ''}`);
   const help = whatsappLink(settings.whatsappNumber, COPY.whatsapp.question);
   const soon = whatsappLink(settings.whatsappNumber, COPY.whatsapp.soon(classLevel));
   const inside = classLevel === 10 ? COPY.inside.class10 : COPY.inside.other;
@@ -123,7 +124,7 @@ export default function NotesStore() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <NotesShell title={CLASS_12_ENABLED ? 'Class 10 and 12 Board Exam Notes' : 'Class 10 Board Exam Notes'} stickyBar announce>
+      <NotesShell title={CLASS_12_ENABLED ? 'Class 10 and 12 Maths E-book' : 'Class 10 Maths E-book'} stickyBar announce>
         <section className="ns-hero">
           <div className="ns-hero-copy">
             <span className="ns-eyebrow">{COPY.hero.eyebrow}</span>
@@ -133,11 +134,15 @@ export default function NotesStore() {
             {/* Hero text paints at once (no fade): it is the largest element on a phone screen. */}
             <p>{COPY.hero.sub}</p>
             <div className="ns-hero-actions">
-              <SampleLink source="hero" className="ns-button ns-button-gold"><BookOpen size={20} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>
-              <a className="ns-button ns-button-quiet" href={sample.downloadUrl} download={sample.downloadName}><Download size={19} aria-hidden="true" /> {COPY.hero.download(sampleSize)}</a>
-              <button type="button" className="ns-button ns-button-teal" onClick={() => navigate('/notes/checkout?class=10')}>{t.getNotes(10)} <ArrowRight size={18} /></button>
+              <BuyButton className="ns-hero-buy" />
+              <div className="ns-sample-group">
+                <div className="ns-sample-btns">
+                  <SampleLink source="hero" className="ns-button ns-button-quiet"><BookOpen size={20} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>
+                  <a className="ns-button ns-button-text" href={sample.downloadUrl} download={sample.downloadName}><Download size={19} aria-hidden="true" /> {COPY.hero.download(sampleSize)}</a>
+                </div>
+                <p className="ns-hero-helper">{COPY.hero.helper}</p>
+              </div>
             </div>
-            <p className="ns-hero-helper">{COPY.hero.helper}</p>
             <ul className="ns-hero-points">
               {COPY.hero.chips.map((chip, index) => {
                 const Icon = [BookOpen, Check, CreditCard][index] || Check;
@@ -174,14 +179,15 @@ export default function NotesStore() {
                   <h3>{COPY.sampleSection.cardTitle(book)}</h3>
                   <p className="ns-sample-meta">{COPY.sampleSection.cardMeta(file.pages, size)}</p>
                   <div className="ns-sample-actions">
-                    <SampleLink source="section" board={id} className="ns-button ns-button-gold"><BookOpen size={20} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>
-                    <a className="ns-button ns-button-quiet" href={file.downloadUrl} download={file.downloadName}><Download size={19} aria-hidden="true" /> {COPY.hero.download(size)}</a>
+                    <SampleLink source="section" board={id} className="ns-button ns-button-quiet"><BookOpen size={20} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>
+                    <a className="ns-button ns-button-text" href={file.downloadUrl} download={file.downloadName}><Download size={19} aria-hidden="true" /> {COPY.hero.download(size)}</a>
                   </div>
                   <p className="ns-sample-fallback">{COPY.sampleSection.notStarting} <a href={file.url} target="_blank" rel="noreferrer">{COPY.sampleSection.openNewTab}</a></p>
                 </article>
               );
             })}
           </div>
+          <div className="ns-sample-buy"><BuyButton /></div>
         </section>
 
         <section className="ns-what" aria-label={COPY.what.ariaLabel}>
@@ -247,7 +253,7 @@ export default function NotesStore() {
                 <strong>{t.banner.title(classLevel)}</strong>
                 <span>{classLevel === 10 ? t.banner.textBoard : t.banner.textClass}</span>
               </div>
-              <button type="button" className="ns-button ns-button-primary" onClick={unlock}>{t.getNotes(classLevel)} <ArrowRight size={18} /></button>
+              <BuyButton classLevel={classLevel} edition={board} />
             </div>
           )}
 
@@ -283,7 +289,7 @@ export default function NotesStore() {
               <span className="ns-eyebrow">{COPY.value.eyebrow}</span>
               <h2 id="value-title">{COPY.value.titleLine1}<br /><em>{COPY.value.titleLine2}</em></h2>
               <p className="ns-value-price">{COPY.value.priceNote}</p>
-              <button type="button" className="ns-button ns-button-primary" onClick={() => navigate(`/notes/checkout?class=${classLevel}`)}>{t.getNotes(classLevel)} <ArrowRight size={18} /></button>
+              <BuyButton classLevel={classLevel} />
               {settings.guaranteeText && <p className="ns-guarantee"><ShieldCheck size={16} aria-hidden="true" /> {settings.guaranteeText}</p>}
             </Reveal>
             <Reveal className="ns-value-list" delay={0.08}>
@@ -328,8 +334,8 @@ export default function NotesStore() {
         </section>
 
         <div className="ns-sticky-bar">
-          <SampleLink source="sticky" className="ns-button ns-button-gold"><BookOpen size={19} aria-hidden="true" /> {COPY.sticky.sample}</SampleLink>
-          <button type="button" className="ns-button ns-button-quiet" onClick={unlock}>{COPY.sticky.get}</button>
+          <SampleLink source="sticky" className="ns-button ns-button-quiet"><BookOpen size={19} aria-hidden="true" /> {COPY.sticky.sample}</SampleLink>
+          <BuyButton classLevel={classLevel} edition={board} className="ns-sticky-buy" />
         </div>
       </NotesShell>
     </MotionConfig>

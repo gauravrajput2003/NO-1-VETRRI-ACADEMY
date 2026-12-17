@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ArrowLeft, Download, ExternalLink, Loader2, MessageCircle, Minus, Moon, Plus } from 'lucide-react';
 import { whatsappLink } from '../../services/notesApi';
+import BuyButton from './BuyButton';
 import { useNotesSettings } from './useNotesSettings';
 import { SAMPLE_FILES, formatMb } from './notesConfig';
 import { COPY } from './notesCopy';
@@ -73,7 +74,6 @@ export default function NotesSampleReader() {
 }
 
 function Reader({ sample, board }) {
-  const navigate = useNavigate();
   const settings = useNotesSettings();
   const R = COPY.reader;
   const total = sample.pages;
@@ -95,7 +95,6 @@ function Reader({ sample, board }) {
   const zoomRef = useRef(1);
   const dpr = useMemo(pixelRatio, []);
   const wa = whatsappLink(settings.whatsappNumber, COPY.whatsapp.question);
-  const checkoutPath = `/notes/checkout?class=10&edition=${board}`;
 
   // ── open the file with range requests; do NOT pull the whole book up front ──────
   useEffect(() => {
@@ -199,7 +198,7 @@ function Reader({ sample, board }) {
         <div className="nr-row nr-row-main">
           <Link to="/notes" className="nr-back"><ArrowLeft size={20} /> {R.back}</Link>
           <span className="nr-indicator" aria-live="polite">{R.page(current, total)}</span>
-          <a className="nr-btn nr-btn-gold" href={sample.downloadUrl} download={sample.downloadName} aria-label={R.download}><Download size={19} /><span className="nr-btn-text">{R.download}</span></a>
+          <a className="nr-btn" href={sample.downloadUrl} download={sample.downloadName} aria-label={R.download}><Download size={19} /><span className="nr-btn-text">{R.download}</span></a>
         </div>
         <div className="nr-row">
           <button type="button" className="nr-btn" onClick={() => setZoom((z) => clamp(Math.round((z - 0.25) * 100) / 100, MIN_ZOOM, MAX_ZOOM))} aria-label={R.zoomOut} disabled={zoom <= MIN_ZOOM}><Minus size={19} /></button>
@@ -218,14 +217,14 @@ function Reader({ sample, board }) {
       {error && (
         <div className="nr-end" role="alert">
           <p>{error}</p>
-          <button type="button" className="ns-button ns-button-gold" onClick={() => setAttempt((a) => a + 1)}>{R.retry}</button>
+          <button type="button" className="ns-button ns-button-primary" onClick={() => setAttempt((a) => a + 1)}>{R.retry}</button>
           <a className="ns-button ns-button-quiet" href={sample.url} target="_blank" rel="noreferrer">{R.troubleLink}</a>
         </div>
       )}
       {resume > 0 && (
         <div className="nr-resume" role="status">
           <span>{R.continueFrom(resume)}</span>
-          <button type="button" className="nr-btn nr-btn-gold" onClick={() => { const page = resume; setResume(0); requestAnimationFrame(() => jump(page)); }}>{R.continueFrom(resume)}</button>
+          <button type="button" className="nr-btn is-strong" onClick={() => { const page = resume; setResume(0); requestAnimationFrame(() => jump(page)); }}>{R.continueFrom(resume)}</button>
           <button type="button" className="nr-btn" onClick={() => { setResume(0); writeSaved(board, 0); }}>{R.startOver}</button>
         </div>
       )}
@@ -239,14 +238,14 @@ function Reader({ sample, board }) {
         </div>
         <div className="nr-end">
           <h2>{R.endTitle}</h2>
-          <button type="button" className="ns-button ns-button-gold" onClick={() => navigate(checkoutPath)}>{R.getNotes(10)}</button>
+          <BuyButton edition={board} />
           {wa && <a className="ns-button ns-button-quiet" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={18} /> {COPY.footer.whatsapp}</a>}
         </div>
         <p className="nr-trouble">{R.trouble} <a href={sample.url} target="_blank" rel="noreferrer">{R.troubleLink}</a> · {formatMb(sample.bytes)}</p>
       </div>
 
       <div className="nr-bottom">
-        <button type="button" className="ns-button ns-button-gold" onClick={() => navigate(checkoutPath)}>{R.getNotes(10)}</button>
+        <BuyButton edition={board} />
       </div>
     </main>
   );

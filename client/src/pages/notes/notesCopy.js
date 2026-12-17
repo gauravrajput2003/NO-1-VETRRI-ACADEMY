@@ -8,7 +8,7 @@
  *  - Use "formulas", "practice", "board" (CBSE or Matriculation), "after we confirm your payment".
  *
  * Tamil can be added later as a second object with the same keys, chosen in one place.
- * Anything written as a function takes the value it needs, for example (n) => `Get Class ${n} notes`.
+ * Anything written as a function takes the value it needs, for example (n) => `Class ${n} notes`.
  */
 
 import { CLASS_12_ENABLED } from './notesConfig';
@@ -16,7 +16,12 @@ import { CLASS_12_ENABLED } from './notesConfig';
 // While Class 12 is switched off (notesConfig.js) the student pages talk about Class 10 only.
 const WHO = CLASS_12_ENABLED ? 'Class 10 and Class 12' : 'Class 10';
 
+// The buy button label. Change it here and every buy button on the notes pages changes.
+const BUY = 'Buy E-book';
+
 export const COPY = {
+  buy: { label: BUY },
+
   brand: { tagline: 'LEARN WITH CLARITY · SINCE 2003' },
 
   nav: { notes: 'Notes', sample: 'Free sample', how: 'How it works', faq: 'FAQ', login: 'Log in', myNotes: 'My Notes' },
@@ -26,7 +31,6 @@ export const COPY = {
     eyebrow: `${WHO.toUpperCase()} · BOARD EXAM NOTES`,
     h1: ['Clear notes for your board exams.', 'Simple. Complete. Easy to revise.'],
     sub: `Study notes for ${WHO}, made with experienced teachers. Learn each chapter, see solved examples, and practice questions. All in one place on your phone.`,
-    primary: 'Get my class notes',
     sample: 'Try free sample',
     download: (size) => `Download PDF (${size})`,
     helper: 'Free. No sign-up. Opens right away.',
@@ -41,11 +45,17 @@ export const COPY = {
     ariaLabel: 'What is this?',
     items: [
       { icon: 'users', title: 'Who is it for?', text: `Students of ${WHO} (CBSE and Matriculation).` },
-      { icon: 'book', title: 'What do you get?', text: 'Notes for every subject in your class, to read on your phone.' },
+      { icon: 'book', title: 'What do you get?', text: 'The E-book for every subject in your class, to read on your phone.' },
       { icon: 'card', title: 'How do you pay?', text: 'Pay with any UPI app. Send us the payment screenshot.' },
       { icon: 'clock', title: 'When can you read?', text: 'As soon as we confirm your payment.' },
     ],
     usually: (time) => ` Usually ${time}.`, // added to the last item only when "verificationTime" is set in Settings
+  },
+
+  // "How you get your E-book": shown on checkout and the success screen, repeated in the FAQ.
+  delivery: {
+    title: 'How you get your E-book',
+    steps: ['Pay with any UPI app.', 'Send us your payment screenshot.', 'We check your payment. Your E-book opens in your account automatically after we confirm it.'],
   },
 
   strip: ['LEARN THE LESSON', 'SEE THE SOLUTION', 'PRACTICE WELL'],
@@ -87,11 +97,10 @@ export const COPY = {
     boardNames: { cbse: 'CBSE', matric: 'Matriculation', both: 'All boards' },
     allSubjects: 'All subjects',
     banner: {
-      title: (n) => `Very affordable price: get all Class ${n} notes`,
+      title: (n) => `Very affordable price: get the full Class ${n} E-book`,
       textBoard: 'One payment opens every subject in your board. Start reading after we confirm your payment.',
       textClass: 'One payment opens every subject in your class. Start reading after we confirm your payment.',
     },
-    getNotes: (n) => `Get Class ${n} notes`,
     badgeLocked: 'Opens after payment',
     badgeOpen: 'Open',
     badgeSample: 'FREE SAMPLE. Read now.',
@@ -135,7 +144,7 @@ export const COPY = {
     steps: [
       { icon: 'card', title: 'Pay with a UPI app', text: 'Scan the QR code or tap Open in UPI app.' },
       { icon: 'upload', title: 'Send the payment screenshot', text: 'It takes less than a minute.' },
-      { icon: 'badge', title: 'Start reading', text: 'After we confirm your payment, all notes for your class open in your account.' },
+      { icon: 'badge', title: 'Start reading', text: 'After we confirm your payment, your E-book opens in your account.' },
     ],
     usually: (time) => ` Usually ${time}.`,
   },
@@ -143,7 +152,7 @@ export const COPY = {
   trust: [
     { icon: 'shield', title: 'Since 2003', text: 'Teaching students in Tamil Nadu' },
     { icon: 'book', title: 'Made with teachers', text: 'Clear notes for exams' },
-    { icon: 'badge', title: 'Checked by our team', text: 'We check every payment by hand' },
+    { icon: 'badge', title: 'Checked by our team', text: 'We check each payment' },
   ],
   trustAria: 'About these notes',
 
@@ -153,9 +162,11 @@ export const COPY = {
     titleStart: 'Common',
     titleAccent: 'questions.',
     sample: ['Can I see a sample first?', 'Yes. Tap Try free sample at the top of this page. It is free and needs no sign-up.'],
-    afterPay: ['What do I get after I pay?', 'All notes for your class and board, and new notes the academy adds later.'],
+    how: ['How do I get my E-book?', '1. Pay with any UPI app. 2. Send us your payment screenshot. 3. We check your payment. Your E-book opens in your account automatically after we confirm it.'],
+    why: ['Why do I need to send a screenshot?', 'We check each payment to keep it safe. After we confirm it, your E-book opens in your account by itself. You do not need to do anything else.'],
+    afterPay: ['What do I get after I pay?', 'The full E-book for your class and board, and new notes the academy adds later.'],
     howLong: ['How long until I can read?'],
-    howLongTime: (time) => `We confirm payments by hand. It is usually ${time}.`,
+    howLongTime: (time) => `We check each payment. It is usually ${time}.`,
     howLongDefault: 'We confirm payments as fast as we can. If it is urgent, message us on WhatsApp.',
     locked: ['I paid but the notes are still locked.', 'Open My Notes to see your order status. If it says Pending, send your Order ID to us on WhatsApp.'],
     // Matches the real reader: it has a Download button once access is confirmed.
@@ -165,12 +176,12 @@ export const COPY = {
   },
 
   footer: { line: 'Since 2003', help: 'Need help?', whatsapp: 'Message us on WhatsApp', floating: 'Need help?', floatingAria: 'Message us on WhatsApp' },
-  sticky: { sample: 'Try free sample', get: 'Get notes', whatsappAria: 'Message us on WhatsApp' },
+  sticky: { sample: 'Try free sample', whatsappAria: 'Message us on WhatsApp' },
 
   // â”€â”€ Free sample: announcement bar, sample section, reader â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   announce: {
-    text: (n) => `Try a free sample of the CBSE Maths book. Read ${n} pages now.`,
-    button: 'Try free sample',
+    text: (n) => `Get the full CBSE Maths E-book. Not sure yet? Try ${n} pages free.`,
+    sample: 'Try free sample',
     dismiss: 'Close this message',
   },
   sampleSection: {
@@ -201,10 +212,9 @@ export const COPY = {
     download: 'Download PDF',
     newTab: 'Open in new tab',
     loading: (n) => `Loading page 1 of ${n}`,
-    getNotes: (n) => `Get Class ${n} notes`,
     continueFrom: (p) => `Continue from page ${p}`,
     startOver: 'Start from page 1',
-    endTitle: 'That was the free sample. Get the full book to continue.',
+    endTitle: 'That was the free sample. Buy the E-book to continue.',
     trouble: 'Having trouble?',
     troubleLink: "Open in your phone's PDF app",
     loadFailed: 'We could not open the sample. Please check your internet and try again.',
@@ -217,7 +227,7 @@ export const COPY = {
     question: 'Hi No.1 Vettri Academy, I have a question about the notes.',
     soon: (n) => `Hi No.1 Vettri Academy, please tell me when the Class ${n} notes are ready.`,
     price: (n) => `Hi No.1 Vettri Academy, please tell me the price of the Class ${n} notes.`,
-    paid: (n, orderId, name, phone) => `Hi No.1 Vettri Academy, I have paid for the Class ${n} notes. My Order ID is ${orderId} (name: ${name}, phone: ${phone}). Please check my payment.`,
+    paid: (n, orderId, name, phone) => `Hi No.1 Vettri Academy, I have paid for the Class ${n} E-book. My Order ID is ${orderId} (name: ${name}, phone: ${phone}). Please check my payment.`,
     order: (orderId, phone) => `Hi No.1 Vettri Academy, I want to know about my order ${orderId} (${phone}).`,
     forgot: 'Hi No.1 Vettri Academy, I forgot my notes password. Please send me a temporary password.',
   },
@@ -226,7 +236,7 @@ export const COPY = {
   checkout: {
     tabTitle: 'Get your notes',
     backToNotes: 'Back to notes',
-    title: (n) => `Get Class ${n} notes`,
+    title: (n) => `${BUY} · Class ${n}`,
     stepsAria: 'Steps',
     steps: ['Choose class', 'Pay', 'Send screenshot', 'Done'],
     step1: 'Step 1. Choose your class',
@@ -264,7 +274,7 @@ export const COPY = {
     pendingTitle: 'We are checking your payment',
     pendingText: (orderId) => `Order ${orderId} is waiting. You can see the result in My Notes.`,
     seeStatus: 'See my order status',
-    ownedTitle: 'You already have these notes',
+    ownedTitle: 'You already have this E-book',
     openMyNotes: 'Open My Notes',
     amountLabel: 'Amount to pay',
     amountFor: (n, board) => `Class ${n}${board ? ` · ${board}` : ''} · all subjects`,
@@ -276,7 +286,7 @@ export const COPY = {
     copy: 'Copy',
     copied: 'Copied',
     copyAria: 'Copy UPI ID',
-    copyFailed: 'Could not copy. Please copy the UPI ID by hand.',
+    copyFailed: 'Could not copy. Please copy the UPI ID yourself.',
     payee: 'Payee name',
     paySteps: (amount) => [`Pay exactly ₹${amount}.`, 'Take a screenshot of the payment success screen.', 'Come back here and send it in the next step.'],
     paid: 'I have paid. Send screenshot',
@@ -292,6 +302,9 @@ export const COPY = {
     sending: 'Sending…',
     send: 'Send screenshot',
     doneTitle: 'We got your payment details',
+    statusTitle: 'Waiting for confirmation',
+    dotsAria: 'Order progress',
+    dots: ['Paid', 'Checking', 'Ready'],
     doneText: (hours) => `We will check your payment and open your notes. Usually within ${hours} hours. Your Order ID is`,
     messageUs: 'Message us on WhatsApp',
     doneHint: (phone) => `Keep your password safe. You will log in with ${phone} to read your notes.`,
@@ -337,7 +350,8 @@ export const COPY = {
     noOrdersText: 'Choose your class to start.',
     browseNotes: 'Browse notes',
     pending: 'We got your payment details. We are checking them and will open your notes soon.',
-    approved: 'Your payment is confirmed. Your notes are open below.',
+    approved: 'Your payment is confirmed. Your E-book is ready below.',
+    openEbook: 'Open E-book',
     rejected: 'We could not confirm this payment:',
     rejectedDefault: 'Please send a clearer screenshot.',
     askWhatsapp: 'Ask us on WhatsApp',
@@ -345,9 +359,9 @@ export const COPY = {
     utrShort: 'UPI transaction ID (optional)',
     sendAgain: 'Send again',
     orderClass: (n, board) => `Class ${n}${board ? ` · ${board}` : ''}`,
-    libraryTitle: 'Your notes',
+    libraryTitle: 'Your E-book',
     libraryEmptyTitle: 'No notes yet',
-    libraryEmptyText: 'After we confirm your payment, your notes will show here, sorted by subject.',
+    libraryEmptyText: 'After we confirm your payment, your E-book will show here, sorted by subject.',
     libraryError: 'We could not load your notes.',
     read: 'Read',
     changePassword: 'Change password',
