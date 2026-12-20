@@ -28,7 +28,7 @@ export const fetchAdminStats = createAsyncThunk('admin/fetchStats', async (_, { 
 });
 
 export const fetchAdminStudents = createAsyncThunk('admin/fetchStudents', async (params, { rejectWithValue }) => {
-  try { const { data } = await getAdminStudentsAPI(params); return { students: data.students, pagination: data.pagination }; }
+  try { const { data } = await getAdminStudentsAPI(params); return { students: data.students, pagination: data.pagination, hasMore: data.hasMore }; }
   catch (e) { return rejectWithValue(e.response?.data?.message || 'Failed'); }
 });
 
@@ -285,7 +285,7 @@ const adminSlice = createSlice({
   name: 'admin',
   initialState: {
     stats: null,
-    students: [], studentsPagination: null,
+    students: [], studentsPagination: null, studentsQuery: '', loadingMore: false,
     teachers: [],
     fees: [],
     studentFeeDirectory: [],
@@ -319,9 +319,24 @@ const adminSlice = createSlice({
       .addCase(fetchAdminStats.fulfilled, (state, a) => { state.loading = false; state.stats = a.payload; })
       .addCase(fetchAdminStats.rejected, (state, a) => { state.loading = false; state.error = a.payload; })
 
-      .addCase(fetchAdminStudents.pending, (state) => { state.loading = true; })
-      .addCase(fetchAdminStudents.fulfilled, (state, a) => { state.loading = false; state.students = a.payload.students || []; state.studentsPagination = a.payload.pagination; })
-      .addCase(fetchAdminStudents.rejected, (state, a) => { state.loading = false; state.error = a.payload; console.warn('fetchAdminStudents failed:', a.payload); })
+      .addCase(fetchAdminStudents.pending, (state, a) => { if ((a.meta.arg?.page || 1) > 1) state.loadingMore = true; else state.loading = true; })
+      .addCase(fetchAdminStudents.fulfilled, (state, a) => {
+        const arg = a.meta.arg || {};
+        const incoming = a.payload.students || [];
+        if ((arg.page || 1) > 1) {
+          // Next page of the SAME search: add the new students, skip any we already have, ignore a stale reply.
+          state.loadingMore = false;
+          if ((arg.search || '') !== state.studentsQuery) return;
+          const have = new Set(state.students.map((s) => s._id));
+          state.students = [...state.students, ...incoming.filter((s) => !have.has(s._id))];
+        } else {
+          state.loading = false;
+          state.students = incoming;
+          state.studentsQuery = arg.search || '';
+        }
+        state.studentsPagination = a.payload.pagination;
+      })
+      .addCase(fetchAdminStudents.rejected, (state, a) => { state.loading = false; state.loadingMore = false; state.error = a.payload; console.warn('fetchAdminStudents failed:', a.payload); })
       .addCase(editStudent.fulfilled, (state, a) => { state.students = state.students.map((s) => s._id === a.payload._id ? a.payload : s); })
       .addCase(deleteStudent.fulfilled, (state, a) => {
         state.students = state.students.filter((s) => s._id !== a.payload);

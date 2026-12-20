@@ -1058,7 +1058,43 @@ const downloadReplyAttachment = async (req, res) => {
   }
 };
 
+const listTeacherSummaries = async (req, res) => {
+try {
+if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admin only' });
+const match = { isDeleted: false };
+if (req.query.status) match.status = String(req.query.status);
+const rows = await Doubt.aggregate([
+{ $match: match },
+{ $unwind: '$assignedTeachers' },
+{ $sort: { lastActivityAt: -1, createdAt: -1 } },
+{
+$group: {
+_id: '$assignedTeachers',
+doubtCount: { $sum: 1 },
+openCount: { $sum: { $cond: [{ $eq: ['$status', 'open'] }, 1, 0] } },
+lastActivityAt: { $first: { $ifNull: ['$lastActivityAt', '$createdAt'] } },
+lastTitle: { $first: '$title' },
+students: { $addToSet: '$studentId' },
+},
+},
+{ $project: { doubtCount: 1, openCount: 1, lastActivityAt: 1, lastTitle: 1, studentCount: { $size: '$students' } } },
+]);
+const teachers = await User.find({ _id: { $in: rows.map((r) => r._id) } })
+.select('name displayName profilePic subjects')
+.lean();
+const byId = new Map(teachers.map((t) => [String(t._id), t]));
+const list = rows
+.filter((r) => byId.has(String(r._id)))
+.map((r) => ({ ...r, teacher: byId.get(String(r._id)) }))
+.sort((a, b) => new Date(b.lastActivityAt) - new Date(a.lastActivityAt));
+res.json({ success: true, teachers: list });
+} catch (error) {
+console.error('listTeacherSummaries error', error);
+res.status(500).json({ success: false, message: 'Unable to load teacher conversations' });
+}
+};
 module.exports = {
+  listTeacherSummaries,
   getTeacherSearch,
   uploadDoubtAttachment,
   createDoubt,

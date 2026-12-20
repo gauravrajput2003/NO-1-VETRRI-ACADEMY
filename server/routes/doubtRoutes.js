@@ -5,6 +5,7 @@ const { uploadDoubtAttachment } = require('../middleware/upload');
 const { generalLimiter } = require('../middleware/rateLimiter');
 const {
   getTeacherSearch,
+  listTeacherSummaries,
   uploadDoubtAttachment: uploadAttachmentController,
   createDoubt,
   listDoubts,
@@ -30,6 +31,7 @@ router.get('/dashboard/metrics', getDashboardMetrics);
 router.get('/admin/retention', getRetentionSettings);
 router.put('/admin/retention', updateRetentionSettings);
 router.get('/admin/export', exportDoubts);
+router.get('/admin/by-teacher', listTeacherSummaries);
 
 router.post('/', generalLimiter, createDoubt);
 router.get('/', listDoubts);
