@@ -9,6 +9,7 @@ import {
   TextInput,
   StyleSheet,
   Alert,
+  ActivityIndicator,
   Modal,
   ScrollView,
   useWindowDimensions,
@@ -85,7 +86,14 @@ export default function ManageStudentsScreen({ navigation }) {
   const dispatch = useDispatch();
   const bottomPadding = useBottomTabBarPadding();
   const { onScroll: onTabBarScroll } = useTabBarScroll();
-  const { students, teachers, studentsPagination, loading } = useSelector((s) => s.admin);
+  const { students, teachers, studentsPagination, loading, loadingMore } = useSelector((s) => s.admin);
+  const total = studentsPagination?.total || 0;
+  const hasMore = students.length < total;
+  // Ask for the next page (20 more). Skipped while another request is running or when everything is already loaded.
+  const loadMore = () => {
+    if (loading || loadingMore || !hasMore) return;
+    dispatch(fetchAdminStudents({ search, page: (studentsPagination?.page || 1) + 1, limit: studentsPagination?.limit || 20 }));
+  };
   const theme = useSelector((s) => s.ui.theme);
   const insets = useSafeAreaInsets();
   const r = useResponsive();
@@ -368,6 +376,12 @@ const [createData, setCreateData] = useState({ name: '', mobile: '', email: '', 
           ListEmptyComponent={<View style={styles.empty}><Ionicons name="school-outline" size={48} color={B.sec} /><Text style={[styles.emptyText, { color: B.sec }]}>No students found</Text></View>}
           refreshing={loading}
           onRefresh={() => dispatch(fetchAdminStudents({ search }))}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
+          initialNumToRender={12}
+          windowSize={9}
+          removeClippedSubviews
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={{ marginVertical: 18 }} color={B.pink} /> : (hasMore ? null : (students.length > 20 ? <Text style={{ textAlign: 'center', color: B.sec, marginVertical: 18 }}>All {students.length} students shown</Text> : null))}
         />
       </View>
 

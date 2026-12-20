@@ -771,6 +771,9 @@ export const searchDoubtTeachersAPI = (q = '') =>
 export const listDoubtsAPI = (params) =>
   api.get('/doubts', { params });
 
+export const getDoubtTeacherSummariesAPI = (params) =>
+  api.get('/doubts/admin/by-teacher', { params });
+
 export const getDoubtDetailAPI = (id) =>
   api.get(`/doubts/${id}`);
 

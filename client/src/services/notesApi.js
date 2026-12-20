@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../config/apiOrigin';
+import { COPY } from '../pages/notes/notesCopy';
 
 // Notes-store students have their own token + client. It never touches the school-portal `token`.
 export const NOTES_TOKEN_KEY = 'notesToken';
@@ -24,10 +25,10 @@ notesApi.interceptors.response.use(
   },
 );
 
-export const errorMessage = (error, fallback = 'Something went wrong. Please try again.') => {
+export const errorMessage = (error, fallback = COPY.errors.generic) => {
   if (error?.response?.data?.message) return error.response.data.message;
-  if (error?.code === 'ECONNABORTED') return 'The request timed out. Check your connection and try again.';
-  if (error?.message === 'Network Error') return 'Network problem. Check your connection and try again.';
+  if (error?.code === 'ECONNABORTED') return COPY.errors.timeout;
+  if (error?.message === 'Network Error') return COPY.errors.network;
   return fallback;
 };
 
@@ -52,3 +53,6 @@ export const whatsappLink = (number, text = '') => {
   if (!number) return '';
   return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 };
+
+// Anonymous free-sample click counter. Fire and forget: it never blocks or delays opening the sample.
+export const trackSampleClick = (source, board = 'cbse') => { notesApi.post('/notes/sample-click', { board, source }).catch(() => {}); };

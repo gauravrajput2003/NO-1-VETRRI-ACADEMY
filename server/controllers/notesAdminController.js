@@ -4,6 +4,7 @@ const NoteStudent = require('../models/NoteStudent');
 const NoteOrder = require('../models/NoteOrder');
 const NoteAccess = require('../models/NoteAccess');
 const NotesSettings = require('../models/NotesSettings');
+const NoteCounter = require('../models/NoteCounter');
 const storage = require('../services/notesStorage');
 const { getSettings } = require('../services/notesSettingsService');
 const { errorCrit } = require('../utils/logger');
@@ -285,6 +286,7 @@ const getUsage = async (req, res) => {
       NoteOrder.aggregate([{ $match: { 'screenshot.publicId': { $ne: '' } } }, { $group: { _id: null, count: { $sum: 1 }, bytes: { $sum: '$screenshot.bytes' } } }]),
     ]);
     const perClass = Object.fromEntries(notes.map((row) => [row._id, { count: row.count, bytes: row.bytes }]));
+    const sampleClicks = (await NoteCounter.findOne({ key: 'sample-click-cbse' }).lean())?.seq || 0;
     res.json({
       success: true,
       usage: {
@@ -293,6 +295,7 @@ const getUsage = async (req, res) => {
         screenshotCount: screenshots[0]?.count || 0,
         screenshotBytes: screenshots[0]?.bytes || 0,
         perClass,
+        sampleClicks,
       },
     });
   } catch (error) { serverError(res, 'getUsage', error); }

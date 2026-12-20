@@ -8,6 +8,7 @@ import api from '../../services/api';
 import { errorMessage, openNote } from '../../services/notesApi';
 import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
+import { COPY } from './notesCopy';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -57,7 +58,7 @@ function PdfPage({ doc, pageNumber, scale, placeholderHeight, watermark }) {
 
   return (
     <div ref={holder} className="ns-pdf-page" style={{ minHeight: height || Math.round(placeholderHeight) }}>
-      {visible ? <canvas ref={canvas} role="img" aria-label={`Page ${pageNumber}`} /> : null}
+      {visible ? <canvas ref={canvas} role="img" aria-label={COPY.viewer.page(pageNumber)} /> : null}
       <div className="ns-watermark" style={{ backgroundImage: watermarkImage(watermark) }} aria-hidden="true" />
       <span className="ns-pdf-pageno">{pageNumber}</span>
     </div>
@@ -116,7 +117,7 @@ export default function NotesViewer() {
       const viewport = first.getViewport({ scale: 1 });
       setBaseSize({ width: viewport.width, height: viewport.height });
       setDoc(pdf);
-    }).catch((error) => { if (active) setLoadError(error.message === 'expired' ? 'This secure link has expired.' : 'We could not load this PDF.'); });
+    }).catch((error) => { if (active) setLoadError(error.message === 'expired' ? COPY.viewer.linkExpired : COPY.viewer.loadFailed); });
     return () => { active = false; loading?.destroy?.(); };
   }, [url]);
 
@@ -156,33 +157,33 @@ export default function NotesViewer() {
     <NotesShell title={title} minimal>
       <section className="ns-viewer">
         <div className="ns-viewer-bar">
-          <Link to={isAdminPreview ? '/admin/notes/class-10' : '/notes/my'} className="ns-back"><ArrowLeft size={16} /> {isAdminPreview ? 'Admin' : 'My Notes'}</Link>
+          <Link to={isAdminPreview ? '/admin/notes/class-10' : '/notes/my'} className="ns-back"><ArrowLeft size={16} /> {isAdminPreview ? COPY.viewer.backAdmin : COPY.viewer.backMine}</Link>
           <strong className="ns-viewer-title">{title}</strong>
           <div className="ns-viewer-tools">
-            <button type="button" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} aria-label="Zoom out"><Minus size={16} /></button>
+            <button type="button" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))} aria-label={COPY.viewer.zoomOut}><Minus size={16} /></button>
             <span aria-live="polite">{Math.round(zoom * 100)}%</span>
-            <button type="button" onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(1)))} aria-label="Zoom in"><Plus size={16} /></button>
-            <button type="button" onClick={download} disabled={!doc} aria-label="Download PDF"><Download size={16} /> <span className="ns-hide-sm">Download</span></button>
+            <button type="button" onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(1)))} aria-label={COPY.viewer.zoomIn}><Plus size={16} /></button>
+            <button type="button" onClick={download} disabled={!doc} aria-label={COPY.viewer.downloadAria}><Download size={16} /> <span className="ns-hide-sm">{COPY.viewer.download}</span></button>
           </div>
         </div>
 
         <div className="ns-viewer-stage" ref={stage}>
-          {(access.isLoading || (url && !doc && !loadError)) && <div className="ns-viewer-state" role="status"><Loader2 className="ns-spin" size={28} /> Opening your notes…</div>}
+          {(access.isLoading || (url && !doc && !loadError)) && <div className="ns-viewer-state" role="status"><Loader2 className="ns-spin" size={28} /> {COPY.viewer.opening}</div>}
 
           {access.isError && (
             <div className="ns-viewer-state" role="alert">
               <Lock size={30} aria-hidden="true" />
-              <h2>{status === 401 ? 'Please log in' : code === 'LOCKED' ? 'This note is locked' : status === 429 ? 'Too many opens' : 'Notes unavailable'}</h2>
+              <h2>{status === 401 ? COPY.viewer.needLogin : code === 'LOCKED' ? COPY.viewer.locked : status === 429 ? COPY.viewer.waitTitle : COPY.viewer.unavailable}</h2>
               <p>{errorMessage(access.error)}</p>
-              {status === 401 && <Link className="ns-button ns-button-primary" to="/notes/my">Log in</Link>}
-              {code === 'LOCKED' && <Link className="ns-button ns-button-primary" to="/notes#store">Unlock notes</Link>}
+              {status === 401 && <Link className="ns-button ns-button-primary" to="/notes/my">{COPY.viewer.login}</Link>}
+              {code === 'LOCKED' && <Link className="ns-button ns-button-primary" to="/notes#store">{COPY.viewer.seeNotes}</Link>}
             </div>
           )}
 
           {loadError && (
             <div className="ns-viewer-state" role="alert">
               <p>{loadError}</p>
-              <button type="button" className="ns-button ns-button-primary" onClick={retry}><RefreshCw size={16} /> Try again</button>
+              <button type="button" className="ns-button ns-button-primary" onClick={retry}><RefreshCw size={16} /> {COPY.viewer.tryAgain}</button>
             </div>
           )}
 

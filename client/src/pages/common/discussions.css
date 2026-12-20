@@ -79,3 +79,8 @@
   .va-discussion-detail { padding: var(--va-space-4); }
   .va-discussion-thread { min-height: 96px; }
 }
+
+.va-teacher-thread { display: flex; align-items: center; gap: 12px; min-height: 84px; }
+.va-teacher-thread__body { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.va-teacher-thread .va-discussion-thread__preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-discussion-inbox > .va-discussion-search { margin: 10px 16px 0; }

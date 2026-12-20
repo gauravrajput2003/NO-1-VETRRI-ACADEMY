@@ -3,7 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const c = require('../controllers/notesController');
 const { requireNoteStudent, requireNoteStudentAny, optionalNoteStudent } = require('../middleware/notesAuth');
-const { notesAuthLimiter, notesRegisterLimiter, notesAccessLimiter } = require('../middleware/rateLimiter');
+const { notesAuthLimiter, notesRegisterLimiter, notesAccessLimiter, notesSampleClickLimiter } = require('../middleware/rateLimiter');
 
 const check = (req, res, next) => {
   const errors = validationResult(req);
@@ -14,11 +14,12 @@ const check = (req, res, next) => {
 // Public (metadata only)
 router.get('/', optionalNoteStudent, c.listNotes);
 router.get('/settings', c.getPublicSettings);
+router.post('/sample-click', notesSampleClickLimiter, c.recordSampleClick);
 
 // Student auth
 router.post('/auth/register', notesRegisterLimiter, [
   body('name').trim().notEmpty().withMessage('Please enter your name.'),
-  body('phone').trim().notEmpty().withMessage('Phone number is required.'),
+  body('phone').trim().notEmpty().withMessage('Please enter your mobile number.'),
   body('password').isString().isLength({ min: 6, max: 72 }).withMessage('Password must be at least 6 characters.'),
   check,
 ], c.registerStudent);

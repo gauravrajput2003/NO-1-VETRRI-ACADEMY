@@ -3,13 +3,13 @@ const { verifyNoteToken, bearerToken } = require('../utils/notesToken');
 
 const loadStudent = async (req) => {
   const token = bearerToken(req);
-  if (!token) return { error: 'Access denied. Please log in.' };
+  if (!token) return { error: 'Please log in to continue.' };
   let claims;
   try { claims = verifyNoteToken(token); } catch (error) {
-    return { error: error.name === 'TokenExpiredError' ? 'Session expired. Please log in again.' : 'Invalid session. Please log in again.' };
+    return { error: error.name === 'TokenExpiredError' ? 'Session expired. Please log in again.' : 'Please log in again.' };
   }
   const student = await NoteStudent.findById(claims.sub);
-  if (!student || !student.isActive) return { error: 'Account not found or deactivated.' };
+  if (!student || !student.isActive) return { error: 'We could not find your account. Please contact the academy.' };
   if ((claims.tv || 0) !== (student.tokenVersion || 0)) return { error: 'Session expired. Please log in again.' };
   return { student };
 };
@@ -19,7 +19,7 @@ const guard = ({ allowPasswordChange }) => async (req, res, next) => {
     const { student, error } = await loadStudent(req);
     if (error) return res.status(401).json({ success: false, message: error });
     if (student.mustChangePassword && !allowPasswordChange) {
-      return res.status(403).json({ success: false, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Set a new password to continue.' });
+      return res.status(403).json({ success: false, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Please set a new password to continue.' });
     }
     req.noteStudent = student;
     next();

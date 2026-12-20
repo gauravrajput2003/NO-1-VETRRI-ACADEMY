@@ -174,7 +174,7 @@ const notesAuthLimiter = rateLimit({
     return `notes-login:${req.ip || req.socket.remoteAddress || 'unknown'}:${digest}`;
   },
   skipSuccessfulRequests: true,
-  message: { success: false, message: 'Too many failed login attempts. Please try again after 2 minutes.' },
+  message: { success: false, message: 'Too many wrong tries. Please wait 2 minutes and try again.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -184,7 +184,7 @@ const notesRegisterLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 10,
   keyGenerator: (req) => `notes-register:${req.ip || req.socket.remoteAddress || 'unknown'}`,
-  message: { success: false, message: 'Too many sign-ups from this network. Please try again later.' },
+  message: { success: false, message: 'Too many accounts were made from this network. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -194,7 +194,7 @@ const notesOrderLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: () => Number(process.env.NOTES_ORDER_LIMIT_PER_HOUR) || 10,
   keyGenerator: (req) => `notes-order:${req.noteStudent ? String(req.noteStudent._id) : (req.ip || 'unknown')}`,
-  message: { success: false, message: 'Too many order submissions. Please try again later.' },
+  message: { success: false, message: 'You sent too many screenshots. Please try again after some time.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -208,11 +208,22 @@ const notesAccessLimiter = rateLimit({
     const studentId = req.noteStudent ? String(req.noteStudent._id) : studentIdFromRequest(req);
     return studentId ? `notes-open:${studentId}` : `notes-open-ip:${req.ip || req.socket.remoteAddress || 'unknown'}`;
   },
-  message: { success: false, code: 'OPEN_LIMIT', message: 'You have opened too many notes this hour. Please try again later.' },
+  message: { success: false, code: 'OPEN_LIMIT', message: 'You opened many notes in the last hour. Please try again after some time.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
+// Free-sample click counter: 120 per IP per hour (it only adds 1 to a counter).
+const notesSampleClickLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 120,
+  keyGenerator: (req) => `notes-sample:${req.ip || req.socket.remoteAddress || 'unknown'}`,
+  message: { success: false, message: 'Too many requests. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 module.exports = {
+  notesSampleClickLimiter,
   notesAuthLimiter,
   notesRegisterLimiter,
   notesOrderLimiter,

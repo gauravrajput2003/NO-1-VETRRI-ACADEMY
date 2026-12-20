@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Modal,
   RefreshControl,
   ScrollView,
@@ -35,6 +36,7 @@ import {
   updateDoubtRetentionAPI,
   uploadDoubtAttachmentAPI,
   getDoubtRetentionAPI,
+  getDoubtTeacherSummariesAPI,
   getTeacherStudentsAPI,
   getMyTeachersAPI,
 } from '../../services/api';
@@ -109,8 +111,12 @@ const formatDateTime = (value) => {
   });
 };
 
-const buildQueryParams = ({ filter, keyword, role }) => {
+const buildQueryParams = ({ filter, keyword, role, teacherId }) => {
   const params = { limit: 50 };
+
+  if (teacherId) {
+    params.teacherId = teacherId;
+  }
 
   if (keyword.trim()) {
     params.keyword = keyword.trim();
@@ -132,6 +138,40 @@ const buildQueryParams = ({ filter, keyword, role }) => {
 
   return params;
 };
+
+function TeacherRow({ row, onPress }) {
+  const teacher = row.teacher || {};
+  const name = teacher.displayName || teacher.name || 'Teacher';
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  return (
+    <TouchableOpacity style={styles.teacherRow} onPress={onPress} activeOpacity={0.85}>
+      {teacher.profilePic ? (
+        <Image source={{ uri: teacher.profilePic }} style={styles.teacherAvatar} />
+      ) : (
+        <View style={[styles.teacherAvatar, styles.teacherAvatarFallback]}>
+          <Text style={styles.teacherAvatarText}>{initials}</Text>
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <View style={styles.teacherRowTop}>
+          <Text style={styles.teacherName} numberOfLines={1}>{name}</Text>
+          <Text style={styles.teacherTime}>{formatDateTime(row.lastActivityAt)}</Text>
+        </View>
+        <Text style={styles.teacherPreview} numberOfLines={1}>{row.lastTitle}</Text>
+        <View style={styles.teacherRowBottom}>
+          <Text style={styles.teacherMeta}>
+            {row.studentCount} {row.studentCount === 1 ? 'student' : 'students'} | {row.doubtCount} {row.doubtCount === 1 ? 'chat' : 'chats'}
+          </Text>
+          {row.openCount > 0 ? (
+            <View style={styles.teacherBadge}>
+              <Text style={styles.teacherBadgeText}>{row.openCount} unanswered</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 function DoubtCard({ item, onPress }) {
   const priorityColor = PRIORITY_COLOR[item.priority] || D.pink;
@@ -212,13 +252,19 @@ function DoubtCard({ item, onPress }) {
   );
 }
 
-export default function DiscussScenarioScreen({ navigation }) {
+export default function DiscussScenarioScreen({ navigation, route }) {
   const dispatch = useDispatch();
   const { user } = useSelector((s) => s.auth);
   const { list, metrics, loadingList, loadingMetrics, creating } = useSelector((s) => s.doubts);
   const totalUnread = useSelector(selectTotalUnreadDoubtReplies);
 
   const role = user?.role || 'student';
+  const selectedTeacher = route?.params?.teacher || null;
+  const [flatView, setFlatView] = useState(false);
+  const isTeacherList = role === 'admin' && !selectedTeacher && !flatView;
+  const [teacherError, setTeacherError] = useState('');
+  const [teacherRows, setTeacherRows] = useState([]);
+  const [teacherRowsLoading, setTeacherRowsLoading] = useState(false);
   const bottomPadding = useBottomTabBarPadding();
   const { onScroll: onTabBarScroll } = useTabBarScroll();
 
@@ -251,11 +297,28 @@ const [selectedTeachers, setSelectedTeachers] = useState([]);
   const recordingDurationSec = Math.floor((recorderState?.durationMillis || 0) / 1000);
   const recording = Boolean(recorderState?.isRecording || recordingPaused);
 
-  const queryParams = useMemo(() => buildQueryParams({ filter: activeFilter, keyword, role }), [activeFilter, keyword, role]);
+  const queryParams = useMemo(() => buildQueryParams({ filter: activeFilter, keyword, role, teacherId: selectedTeacher?._id }), [activeFilter, keyword, role, selectedTeacher?._id]);
 
+  const loadTeachers = useCallback(() => {
+    setTeacherRowsLoading(true);
+    setTeacherError('');
+    getDoubtTeacherSummariesAPI()
+      .then(({ data }) => setTeacherRows(data.teachers || []))
+      .catch((e) => { setTeacherRows([]); setTeacherError(e?.response?.data?.message || e?.message || 'Could not load teachers'); })
+      .finally(() => setTeacherRowsLoading(false));
+  }, []);
   const loadList = useCallback(() => {
+    if (isTeacherList) {
+      loadTeachers();
+      return;
+    }
     dispatch(fetchDoubts(queryParams));
-  }, [dispatch, queryParams]);
+  }, [dispatch, queryParams, isTeacherList, loadTeachers]);
+  const visibleTeachers = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    if (!q) return teacherRows;
+    return teacherRows.filter((r) => ((r.teacher?.displayName || r.teacher?.name || '')).toLowerCase().includes(q));
+  }, [teacherRows, keyword]);
 
   const loadMetrics = useCallback(() => {
     dispatch(fetchDoubtMetrics());
@@ -613,15 +676,16 @@ const onCreateTeacherDoubt = async () => {
             { label: 'Response %', value: `${metrics.responseRate || 0}%`, colors: [D.teal, D.tealDark], icon: 'trending-up' },
           ]
         : [
-            { label: 'Total', value: metrics.totalDoubts || 0, colors: [D.pink, D.pinkDark], icon: 'albums' },
-            { label: 'Open', value: metrics.openDoubts || 0, colors: [D.golden, D.goldenDark], icon: 'time' },
-            { label: 'Resolved', value: metrics.resolvedDoubts || 0, colors: [D.teal, D.tealDark], icon: 'checkmark-circle' },
+            { label: 'Total', value: metrics.totalDoubts || 0, colors: [D.pink, D.pinkDark], icon: 'albums', open: 'all' },
+            { label: 'Open', value: metrics.openDoubts || 0, colors: [D.golden, D.goldenDark], icon: 'time', open: 'open' },
+            { label: 'Resolved', value: metrics.resolvedDoubts || 0, colors: [D.teal, D.tealDark], icon: 'checkmark-circle', open: 'resolved' },
           ];
 
     return (
       <View style={styles.metricRow}>
         {rows.map((m) => (
-          <LinearGradient key={m.label} colors={m.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.metricCard, { shadowColor: m.colors[1] }]}>
+          <TouchableOpacity key={m.label} style={{ flex: 1 }} activeOpacity={m.open && role === 'admin' ? 0.8 : 1} disabled={!(m.open && role === 'admin')} onPress={() => { setActiveFilter(m.open); setKeyword(''); setFlatView(true); }}>
+          <LinearGradient colors={m.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.metricCard, { shadowColor: m.colors[1] }]}>
             <View style={styles.metricTop}>
               <View style={styles.metricIconWrap}>
                 <Ionicons name={m.icon} size={14} color={D.white} />
@@ -630,6 +694,7 @@ const onCreateTeacherDoubt = async () => {
             </View>
             <Text style={styles.metricLabel}>{m.label}</Text>
           </LinearGradient>
+          </TouchableOpacity>
         ))}
       </View>
     );
@@ -650,12 +715,12 @@ const onCreateTeacherDoubt = async () => {
           style={styles.headerGradient}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <TouchableOpacity onPress={() => { if (flatView) { setFlatView(false); setActiveFilter('all'); setKeyword(''); } else navigation.goBack(); }} style={styles.backBtn}>
               <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-              <Text style={styles.headerTitle}>Doubt Resolution</Text>
-              <Text style={styles.headerSub}>Create, track, and resolve academic doubts</Text>
+              <Text style={styles.headerTitle} numberOfLines={1}>{selectedTeacher ? (selectedTeacher.displayName || selectedTeacher.name) : 'Doubt Resolution'}</Text>
+              <Text style={styles.headerSub}>{selectedTeacher ? 'Chats with students' : flatView ? 'All chats' : isTeacherList ? 'Tap a teacher to see their chats' : 'Create, track, and resolve academic doubts'}</Text>
             </View>
             <View style={styles.headerMsgIcon}>
               <Ionicons name="chatbubbles" size={22} color="#FFFFFF" />
@@ -672,16 +737,18 @@ const onCreateTeacherDoubt = async () => {
       <FlatList
         onScroll={onTabBarScroll}
         scrollEventThrottle={16}
-        data={list}
-        keyExtractor={(item) => item._id}
-        renderItem={({ item }) => (
+        data={isTeacherList ? visibleTeachers : list}
+        keyExtractor={(item) => String(item._id)}
+        renderItem={({ item }) => (isTeacherList ? (
+          <TeacherRow row={item} onPress={() => navigation.push('DoubtCenter', { teacher: item.teacher })} />
+        ) : (
           <DoubtCard
             item={item}
             onPress={() => navigation.navigate('DoubtDetail', { doubtId: item._id })}
           />
-        )}
+        ))}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPadding + 40 }}
-        refreshControl={<RefreshControl refreshing={loadingList || loadingMetrics} onRefresh={() => { loadList(); loadMetrics(); }} colors={[D.pink]} />}
+        refreshControl={<RefreshControl refreshing={isTeacherList ? teacherRowsLoading : (loadingList || loadingMetrics)} onRefresh={() => { loadList(); loadMetrics(); }} colors={[D.pink]} />}
         ListHeaderComponent={(
           <View>
             {totalUnread > 0 && (
@@ -699,13 +766,19 @@ const onCreateTeacherDoubt = async () => {
                 </View>
               </View>
             )}
-            {renderMetricCards()}
+            {!selectedTeacher ? renderMetricCards() : null}
+            {isTeacherList && teacherError ? (
+              <View style={styles.emptyWrap}>
+                <Text style={styles.emptyTitle}>Could not load teachers</Text>
+                <Text style={styles.emptySub}>{teacherError}</Text>
+              </View>
+            ) : null}
 
             <View style={styles.searchBox}>
               <Ionicons name="search" size={20} color={D.muted} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search by subject, keyword, chapter"
+                placeholder={isTeacherList ? 'Search teacher name' : 'Search by subject, keyword, chapter'}
                 placeholderTextColor={D.muted}
                 value={keyword}
                 onChangeText={setKeyword}
@@ -716,7 +789,7 @@ const onCreateTeacherDoubt = async () => {
               </TouchableOpacity>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }} contentContainerStyle={styles.filterWrap}>
+            {!isTeacherList ? (<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }} contentContainerStyle={styles.filterWrap}>
               {FILTERS
                 .filter((f) => {
                   if (f.key === 'my_doubts') return role === 'student';
@@ -736,7 +809,7 @@ const onCreateTeacherDoubt = async () => {
                     <Text style={[styles.filterText, { color: f.tint }, activeFilter === f.key && styles.filterTextActive]}>{f.label}</Text>
                   </TouchableOpacity>
                 ))}
-            </ScrollView>
+            </ScrollView>) : null}
 
             <View style={styles.actionRow}>
               {role === 'student' ? (
@@ -761,7 +834,7 @@ const onCreateTeacherDoubt = async () => {
                 </ParticleWrapper>
               ) : null}
 
-              {role === 'admin' ? (
+              {role === 'admin' && !selectedTeacher ? (
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <TouchableOpacity style={styles.secondaryAction} onPress={() => onExport('json')}>
                     <Text style={styles.secondaryActionText}>Export JSON</Text>
@@ -776,7 +849,14 @@ const onCreateTeacherDoubt = async () => {
               ) : null}
             </View>
 
-            {!loadingList && list.length === 0 ? (
+            {isTeacherList && !teacherError && !teacherRowsLoading && visibleTeachers.length === 0 ? (
+              <View style={styles.emptyWrap}>
+                <Text style={styles.emptyTitle}>No teacher chats found</Text>
+                <Text style={styles.emptySub}>Teachers appear here once students ask them doubts.</Text>
+              </View>
+            ) : null}
+
+            {!isTeacherList && !loadingList && list.length === 0 ? (
               <View style={styles.emptyWrap}>
                 <View style={styles.emptyIconWrap}>
                   <Ionicons name="help-circle" size={44} color={D.pink} />
@@ -787,7 +867,7 @@ const onCreateTeacherDoubt = async () => {
             ) : null}
           </View>
         )}
-        ListFooterComponent={loadingList ? <ActivityIndicator size="small" color={D.pink} style={{ marginTop: 12 }} /> : <View style={{ height: 8 }} />}
+        ListFooterComponent={(isTeacherList ? teacherRowsLoading : loadingList) ? <ActivityIndicator size="small" color={D.pink} style={{ marginTop: 12 }} /> : <View style={{ height: 8 }} />}
       />
 
       <Modal visible={showCreateModal} transparent animationType="slide" onRequestClose={() => setShowCreateModal(false)}>
@@ -1082,6 +1162,18 @@ const onCreateTeacherDoubt = async () => {
 }
 
 const styles = StyleSheet.create({
+  teacherRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: '#EEE7F3', elevation: 2, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  teacherAvatar: { width: 52, height: 52, borderRadius: 26 },
+  teacherAvatarFallback: { backgroundColor: '#0E9F9A', alignItems: 'center', justifyContent: 'center' },
+  teacherAvatarText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  teacherRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  teacherName: { flex: 1, fontSize: 16, fontWeight: '700', color: '#1F2937' },
+  teacherTime: { fontSize: 11, color: '#6B7280' },
+  teacherPreview: { fontSize: 13, color: '#4B5563', marginTop: 2 },
+  teacherRowBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, gap: 8 },
+  teacherMeta: { fontSize: 12, color: '#6B7280', fontWeight: '600' },
+  teacherBadge: { backgroundColor: '#EF4444', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  teacherBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   container: { flex: 1, backgroundColor: D.bg },
   headerBg: { backgroundColor: D.white },
   headerGradient: { paddingTop: 54, paddingBottom: 22, paddingHorizontal: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },

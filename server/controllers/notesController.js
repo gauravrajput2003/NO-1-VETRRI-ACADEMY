@@ -2,6 +2,7 @@ const Note = require('../models/Note');
 const NoteStudent = require('../models/NoteStudent');
 const NoteAccess = require('../models/NoteAccess');
 const NoteOrder = require('../models/NoteOrder');
+const NoteCounter = require('../models/NoteCounter');
 const storage = require('../services/notesStorage');
 const { getSettings, resolveWhatsapp, getPrice, buildUpiLink } = require('../services/notesSettingsService');
 const { signNoteToken } = require('../utils/notesToken');
@@ -83,8 +84,8 @@ const registerStudent = async (req, res) => {
     const phone = normalizePhone(req.body.phone);
     const email = String(req.body.email || '').trim().toLowerCase();
     if (name.length < 2 || name.length > 80) return fail(res, 400, 'Please enter your name.');
-    if (!phone) return fail(res, 400, 'Enter a valid 10-digit mobile number.');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 400, 'Enter a valid email address or leave it empty.');
+    if (!phone) return fail(res, 400, 'Please enter a 10-digit mobile number.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 400, 'Please enter a correct email, or leave it empty.');
     if (!validPassword(req.body.password)) return fail(res, 400, 'Password must be at least 6 characters.');
     if (await NoteStudent.exists({ phone })) {
       return fail(res, 409, 'This number already has an account. Please log in instead.', { code: 'PHONE_EXISTS' });
@@ -101,11 +102,11 @@ const loginStudent = async (req, res) => {
   try {
     const phone = normalizePhone(req.body.phone);
     const password = req.body.password;
-    if (!phone || typeof password !== 'string' || !password) return fail(res, 400, 'Phone number and password are required.');
+    if (!phone || typeof password !== 'string' || !password) return fail(res, 400, 'Please enter your mobile number and password.');
     const student = await NoteStudent.findOne({ phone }).select('+password');
     // One message for both cases so the endpoint cannot be used to discover registered numbers.
-    if (!student || !(await student.matchPassword(password))) return fail(res, 400, 'Incorrect phone number or password.', { code: 'INVALID_CREDENTIALS' });
-    if (!student.isActive) return fail(res, 403, 'Account deactivated. Contact the academy.');
+    if (!student || !(await student.matchPassword(password))) return fail(res, 400, 'The mobile number or password is wrong.', { code: 'INVALID_CREDENTIALS' });
+    if (!student.isActive) return fail(res, 403, 'This account is closed. Please contact the academy.');
     student.lastLoginAt = new Date();
     await student.save();
     res.json({ success: true, token: signNoteToken(student), student: student.toPublic() });
@@ -117,12 +118,12 @@ const getMyProfile = async (req, res) => res.json({ success: true, student: req.
 const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!validPassword(newPassword)) return fail(res, 400, 'New password must be at least 6 characters.');
+    if (!validPassword(newPassword)) return fail(res, 400, 'The new password must have at least 6 characters.');
     const student = await NoteStudent.findById(req.noteStudent._id).select('+password');
     if (typeof currentPassword !== 'string' || !(await student.matchPassword(currentPassword))) {
-      return fail(res, 400, 'Current password is incorrect.');
+      return fail(res, 400, 'The current password is wrong.');
     }
-    if (currentPassword === newPassword) return fail(res, 400, 'Choose a password different from the current one.');
+    if (currentPassword === newPassword) return fail(res, 400, 'Please choose a different password.');
     student.password = newPassword;
     student.mustChangePassword = false;
     student.tokenVersion = (student.tokenVersion || 0) + 1; // signs out other devices
@@ -144,7 +145,7 @@ const getCheckoutInfo = async (req, res) => {
       return res.json({
         success: true,
         priceSet: false,
-        message: 'Contact us on WhatsApp for pricing.',
+        message: 'Message us on WhatsApp for the price.',
         whatsappNumber,
       });
     }
@@ -190,18 +191,18 @@ const getMyLibrary = async (req, res) => {
 // ── Open a note: published AND (sample OR active access) -> short-lived signed URL ──
 const openNote = async (req, res) => {
   try {
-    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return fail(res, 404, 'Note not found.');
+    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return fail(res, 404, 'We could not find this note.');
     const note = await Note.findById(req.params.id).lean();
     // Drafts look identical to missing notes.
-    if (!note || !note.isPublished) return fail(res, 404, 'Note not found.');
+    if (!note || !note.isPublished) return fail(res, 404, 'We could not find this note.');
     if (!note.isSample) {
-      if (!req.noteStudent) return fail(res, 401, 'Log in to open your notes.', { code: 'LOGIN_REQUIRED' });
+      if (!req.noteStudent) return fail(res, 401, 'Please log in to read your notes.', { code: 'LOGIN_REQUIRED' });
       const access = await NoteAccess.find({ student: req.noteStudent._id, classLevel: note.classLevel, revokedAt: null }).lean();
       if (!access.some((a) => accessCoversNote(a, note))) {
-        return fail(res, 403, 'This note is locked. Unlock the class to read it.', { code: 'LOCKED' });
+        return fail(res, 403, 'These notes are locked. Pay for your class to read them.', { code: 'LOCKED' });
       }
     }
-    if (!note.cloudinaryPublicId) return fail(res, 404, 'This note is not available yet.');
+    if (!note.cloudinaryPublicId) return fail(res, 404, 'This note is not ready yet.');
     const { url, expiresAt } = storage.signedUrl(
       { publicId: note.cloudinaryPublicId, resourceType: note.resourceType, deliveryType: 'authenticated' },
       { expiresInSeconds: SIGNED_URL_SECONDS },
@@ -217,7 +218,23 @@ const openNote = async (req, res) => {
   } catch (error) { serverError(res, 'openNote', error); }
 };
 
+// Free-sample clicks: a plain counter per board and per button. No names, numbers or IP addresses are stored.
+const SAMPLE_BOARDS = ['cbse', 'matric'];
+const SAMPLE_SOURCES = ['bar', 'header', 'hero', 'sticky', 'section'];
+const recordSampleClick = async (req, res) => {
+  try {
+    const board = String(req.body?.board || '');
+    const source = String(req.body?.source || '');
+    if (!SAMPLE_BOARDS.includes(board) || !SAMPLE_SOURCES.includes(source)) return fail(res, 400, 'Unknown sample.');
+    await Promise.all([
+      NoteCounter.updateOne({ key: `sample-click-${board}` }, { $inc: { seq: 1 } }, { upsert: true }),
+      NoteCounter.updateOne({ key: `sample-click-${board}-${source}` }, { $inc: { seq: 1 } }, { upsert: true }),
+    ]);
+    res.status(204).end();
+  } catch (error) { serverError(res, 'recordSampleClick', error); }
+};
+
 module.exports = {
-  listNotes, getPublicSettings, registerStudent, loginStudent, getMyProfile, changePassword,
+  recordSampleClick, listNotes, getPublicSettings, registerStudent, loginStudent, getMyProfile, changePassword,
   getCheckoutInfo, getMyLibrary, openNote, publicNote, priceKey,
 };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, MessageCircle, Plus, Send, Paperclip } from 'lucide-react';
-import { Avatar, Badge, Button, EmptyState, Modal, PageHeader, Skeleton, StatusChip } from '../../design-system/components';
+import { Avatar, Badge, Button, EmptyState, IconButton, Modal, PageHeader, Skeleton, StatusChip } from '../../design-system/components';
 import Timestamp, { formatDaySeparator } from '../../design-system/Timestamp';
 import './discussions.css';
 import toast from 'react-hot-toast';
@@ -32,12 +32,22 @@ export default function Doubts() {
   const [detailError, setDetailError] = useState('');
   const [mobileConversationOpen, setMobileConversationOpen] = useState(false);
   const detailRequest = useRef(0);
+  const [teacherRows, setTeacherRows] = useState([]);
+  const [activeTeacher, setActiveTeacher] = useState(null);
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const isAdmin = user?.role === 'admin';
+  const loadTeachers = async () => {
+    try { const { data } = await api.get('/doubts/admin/by-teacher', { params: { status } }); setTeacherRows(data.teachers || []); }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to load teachers'); }
+  };
+  const openTeacher = (row) => { setActiveTeacher(row.teacher); setSelected(null); setReplies([]); setPage(1); };
+  const closeTeacher = () => { setActiveTeacher(null); setSelected(null); setReplies([]); setDoubts([]); setMobileConversationOpen(false); loadTeachers(); };
   const reload = async () => {
-    try { const { data } = await api.get('/doubts', { params: { page, status, limit: 20 } }); setDoubts(data.doubts || []); setPages(data.pagination?.pages || 1); }
+    try { const { data } = await api.get('/doubts', { params: { page, status, limit: 20, ...(isAdmin && activeTeacher ? { teacherId: activeTeacher._id } : {}) } }); setDoubts(data.doubts || []); setPages(data.pagination?.pages || 1); }
     catch (error) { toast.error(error.response?.data?.message || 'Unable to load discussions'); }
   };
   useEffect(() => {
-    reload();
+    if (user?.role === 'admin') loadTeachers(); else reload();
     if (user?.role === 'teacher') api.get('/teacher/students').then(({ data }) => setPeople(data.students || [])).catch(() => {});
     if (user?.role === 'student') api.get('/doubts/teachers/search').then(({ data }) => setPeople(data.teachers || [])).catch(() => {});
     if (user?.role === 'admin') {
@@ -45,15 +55,15 @@ export default function Doubts() {
       api.get('/doubts/admin/retention').then(({ data }) => setRetention(data.retentionDays)).catch(() => {});
     }
   }, [user?.role]);
-  useEffect(() => { reload(); }, [page, status]);
-  useEffect(() => { if (!selected && doubts.length) detail(doubts[0], false); }, [doubts]);
+  useEffect(() => { if (isAdmin) { loadTeachers(); if (activeTeacher) reload(); } else reload(); }, [page, status, activeTeacher?._id]);
+  useEffect(() => { if (!selected && doubts.length && (!isAdmin || activeTeacher)) detail(doubts[0], false); }, [doubts]);
   useEffect(() => {
     if (!socket) return;
-    const refresh = (event) => { reload(); if (selected && (!event?.doubtId || String(event.doubtId) === selected._id)) detail(selected); };
+    const refresh = (event) => { if (isAdmin) { loadTeachers(); if (activeTeacher) reload(); } else reload(); if (selected && (!event?.doubtId || String(event.doubtId) === selected._id)) detail(selected); };
     socket.on('doubt:reply', refresh); socket.on('doubt:status', refresh); socket.on('connect', refresh);
     if (selected) socket.emit('join:room', { room: `doubt:${selected._id}` });
     return () => { socket.off('doubt:reply', refresh); socket.off('doubt:status', refresh); socket.off('connect', refresh); if (selected) socket.emit('leave:room', { room: `doubt:${selected._id}` }); };
-  }, [socket, selected?._id, page, status]);
+  }, [socket, selected?._id, page, status, activeTeacher?._id]);
   const detail = async (item, openMobile = true) => {
     const request = ++detailRequest.current;
     setSelected(item); setReplies([]); setDetailLoading(true); setDetailError('');
@@ -121,7 +131,7 @@ export default function Doubts() {
       setDoubts((items) => items.filter((item) => `${item.title} ${item.description || ''}`.toLowerCase().includes(query)));
     }} /></label><select className="input-field max-w-xs" aria-label="Filter discussion status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option>{['open', 'teacher_responded', 'waiting_for_student', 'resolved', 'closed'].map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select></div>
     {user.role === 'admin' && <div className="glass-card p-4 flex flex-wrap gap-3 items-center"><label>Retention days<input className="input-field w-28" type="number" min="30" max="3650" value={retention} onChange={(event) => setRetention(event.target.value)} /></label><button className="text-gold" onClick={async () => { try { await api.put('/doubts/admin/retention', { retentionDays: Number(retention) }); toast.success('Retention saved'); } catch { toast.error('Unable to update retention'); } }}>Save retention</button><button className="text-gold" onClick={async () => { try { const { data } = await api.get('/doubts/admin/export', { params: { format: 'csv', status }, responseType: 'blob' }); const url = URL.createObjectURL(data); const link = document.createElement('a'); link.href = url; link.download = 'discussions.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch { toast.error('Export failed'); } }}>Export discussions</button></div>}
-    <div className={`va-discussion-workspace ${mobileConversationOpen ? 'is-conversation-open' : ''}`}><aside className="va-card va-discussion-inbox"><header><MessageCircle size={20} /><h2>Discussions</h2><Badge>{doubts.length}</Badge></header><div className="va-discussion-threads">{!doubts.length && <EmptyState icon={MessageCircle} title="No discussions here" description="Try another status or start a conversation." />}{doubts.map((item) => <button type="button" key={item._id} aria-pressed={selected?._id === item._id} className={`va-discussion-thread ${selected?._id === item._id ? 'is-selected' : ''}`} onClick={() => detail(item)}><div className="va-discussion-thread__top"><span className="va-discussion-thread__title">{item.title}</span><Timestamp mode="relative" value={item.lastActivityAt || item.updatedAt || item.createdAt} /></div><span className="va-discussion-thread__preview">{item.description || 'No preview available'}</span><span className="va-discussion-thread__meta"><span className={`va-discussion-status va-discussion-status--${item.status}`}>{item.status.replaceAll('_', ' ')}</span>{item.unreadRepliesCount > 0 ? <span className="va-discussion-unread">{item.unreadRepliesCount} unread</span> : <span>Read</span>}</span></button>)}</div><footer><button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>{page}/{pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></footer></aside>
+    <div className={`va-discussion-workspace ${mobileConversationOpen ? 'is-conversation-open' : ''}`}>{isAdmin && !activeTeacher ? <aside className="va-card va-discussion-inbox"><header><MessageCircle size={20} /><h2>Teachers</h2><Badge>{teacherRows.length}</Badge></header><label className="va-search va-discussion-search"><input aria-label="Search teachers" placeholder="Search teacher name" value={teacherSearch} onChange={(event) => setTeacherSearch(event.target.value)} /></label><div className="va-discussion-threads">{!teacherRows.length && <EmptyState icon={MessageCircle} title="No teacher conversations" description="Teachers appear here once students ask them doubts." />}{teacherRows.filter((row) => (row.teacher.displayName || row.teacher.name || '').toLowerCase().includes(teacherSearch.trim().toLowerCase())).map((row) => <button type="button" key={row._id} className="va-discussion-thread va-teacher-thread" onClick={() => openTeacher(row)}><Avatar name={row.teacher.displayName || row.teacher.name} src={row.teacher.profilePic} /><div className="va-teacher-thread__body"><div className="va-discussion-thread__top"><span className="va-discussion-thread__title">{row.teacher.displayName || row.teacher.name}</span><Timestamp mode="relative" value={row.lastActivityAt} /></div><span className="va-discussion-thread__preview">{row.lastTitle}</span><span className="va-discussion-thread__meta"><span>{row.studentCount} {row.studentCount === 1 ? 'student' : 'students'} | {row.doubtCount} {row.doubtCount === 1 ? 'chat' : 'chats'}</span>{row.openCount > 0 && <span className="va-discussion-unread">{row.openCount} unanswered</span>}</span></div></button>)}</div></aside> : <aside className="va-card va-discussion-inbox"><header>{isAdmin && activeTeacher && <IconButton icon={ChevronLeft} label="Back to all teachers" onClick={closeTeacher} />}<MessageCircle size={20} /><h2>{isAdmin && activeTeacher ? (activeTeacher.displayName || activeTeacher.name) : 'Discussions'}</h2><Badge>{doubts.length}</Badge></header><div className="va-discussion-threads">{!doubts.length && <EmptyState icon={MessageCircle} title="No discussions here" description="Try another status or start a conversation." />}{doubts.map((item) => <button type="button" key={item._id} aria-pressed={selected?._id === item._id} className={`va-discussion-thread ${selected?._id === item._id ? 'is-selected' : ''}`} onClick={() => detail(item)}><div className="va-discussion-thread__top"><span className="va-discussion-thread__title">{item.title}</span><Timestamp mode="relative" value={item.lastActivityAt || item.updatedAt || item.createdAt} /></div><span className="va-discussion-thread__preview">{item.description || 'No preview available'}</span><span className="va-discussion-thread__meta"><span className={`va-discussion-status va-discussion-status--${item.status}`}>{item.status.replaceAll('_', ' ')}</span>{item.unreadRepliesCount > 0 ? <span className="va-discussion-unread">{item.unreadRepliesCount} unread</span> : <span>Read</span>}</span></button>)}</div><footer><button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>{page}/{pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></footer></aside> }
       <section className="va-card va-discussion-detail" aria-label="Discussion conversation" aria-busy={detailLoading}>{detailLoading ? <Skeleton lines={5} /> : detailError ? <div role="alert"><p>{detailError}</p><Button onClick={() => detail(selected)}>Retry discussion</Button></div> : selected ? <><div className="va-discussion-detail__heading"><IconButton className="va-discussion-back" icon={ChevronLeft} label="Back to discussions" onClick={() => setMobileConversationOpen(false)} /><div><StatusChip status={selected.status} /><h2>{selected.title}</h2><Timestamp mode="relative" value={selected.lastActivityAt || selected.updatedAt || selected.createdAt} /></div>{<label className="va-discussion-status-control"><span>Thread status</span><select aria-label="Update discussion status" className="input-field" value={selected.status} onChange={(event) => updateStatus(event.target.value)}>{['open', 'teacher_responded', 'waiting_for_student', 'resolved', 'closed'].map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select></label>}</div><p className="va-discussion-question">{selected.description}</p>
         {attachments(selected.attachments)}
         {user.role === 'admin' && <div className="space-y-2"><label>Assigned teachers<select multiple aria-label="Assigned teachers" className="input-field" value={(selected.assignedTeachers || []).map((person) => person._id || person)} onChange={async (event) => { try { await api.patch(`/doubts/${selected._id}/assign`, { assignedTeachers: [...event.target.selectedOptions].map((option) => option.value) }); await detail(selected); } catch { toast.error('Unable to reassign'); } }}>{people.map((person) => <option key={person._id} value={person._id}>{person.name}</option>)}</select></label><button className="text-red-300" onClick={() => remove()}>Remove abusive discussion</button></div>}

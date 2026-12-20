@@ -10,7 +10,7 @@ const {
 
 const fail = (res, status, message, extra = {}) => res.status(status).json({ success: false, message, ...extra });
 const serverError = (res, where, error) => {
-  if (error.code === 11000) return fail(res, 409, 'You already have a payment under review for this class.', { code: 'ORDER_PENDING' });
+  if (error.code === 11000) return fail(res, 409, 'We are already checking your payment for this class.', { code: 'ORDER_PENDING' });
   errorCrit(`[NoteOrders] ${where}:`, error.message);
   return fail(res, error.status || 500, error.status && error.status < 500 ? error.message : 'Something went wrong. Please try again.');
 };
@@ -35,14 +35,14 @@ const publicOrder = (order) => ({
 // Validates the file's real content (not just the client-supplied MIME) and uploads it privately.
 const storeScreenshot = async (file) => {
   if (!file) {
-    const error = new Error('Upload your payment screenshot.');
+    const error = new Error('Please send your payment screenshot.');
     error.status = 400;
     throw error;
   }
   const isPdf = isPdfBuffer(file.buffer);
   const image = detectImage(file.buffer);
   if (!isPdf && !image) {
-    const error = new Error('That file is not a valid image or PDF.');
+    const error = new Error('We could not read this file. Please send a clear picture of your payment.');
     error.status = 400;
     throw error;
   }
@@ -73,17 +73,17 @@ const createOrder = async (req, res) => {
     const settings = await getSettings();
     const amount = getPrice(settings, classLevel);
     if (amount <= 0) {
-      return fail(res, 409, 'Contact us on WhatsApp for pricing.', { code: 'PRICING_NOT_SET' });
+      return fail(res, 409, 'Message us on WhatsApp for the price.', { code: 'PRICING_NOT_SET' });
     }
     const student = req.noteStudent;
 
     const access = await NoteAccess.find({ student: student._id, classLevel, revokedAt: null }).lean();
     if (access.some((a) => accessCoversNote(a, { classLevel, edition }))) {
-      return fail(res, 409, 'You already have access to these notes.', { code: 'ALREADY_UNLOCKED' });
+      return fail(res, 409, 'You already have these notes.', { code: 'ALREADY_UNLOCKED' });
     }
     const pending = await NoteOrder.findOne({ student: student._id, classLevel, status: 'PENDING' }).select('orderId').lean();
     if (pending) {
-      return fail(res, 409, `You already have a payment under review (${pending.orderId}).`, { code: 'ORDER_PENDING', orderId: pending.orderId });
+      return fail(res, 409, `We are already checking your payment (${pending.orderId}).`, { code: 'ORDER_PENDING', orderId: pending.orderId });
     }
 
     // Validate + upload first so rejected submissions never burn an order number.
@@ -118,10 +118,10 @@ const myOrders = async (req, res) => {
 const resubmitOrder = async (req, res) => {
   let uploaded = null;
   try {
-    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return fail(res, 404, 'Order not found.');
+    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return fail(res, 404, 'We could not find this order.');
     const order = await NoteOrder.findOne({ _id: req.params.id, student: req.noteStudent._id });
-    if (!order) return fail(res, 404, 'Order not found.');
-    if (order.status !== 'REJECTED') return fail(res, 409, 'Only rejected orders can be re-submitted.');
+    if (!order) return fail(res, 404, 'We could not find this order.');
+    if (order.status !== 'REJECTED') return fail(res, 409, 'You can send a new screenshot only if the first one was not accepted.');
 
     uploaded = await storeScreenshot(req.file);
     const previous = order.screenshot?.publicId ? { ...order.screenshot.toObject() } : null;
@@ -138,7 +138,7 @@ const resubmitOrder = async (req, res) => {
     );
     if (!updated) {
       await storage.remove(uploaded);
-      return fail(res, 409, 'This order was already updated.');
+      return fail(res, 409, 'This order was just changed. Please refresh the page.');
     }
     uploaded = null;
     if (previous) await storage.remove(previous); // old screenshot is no longer needed
