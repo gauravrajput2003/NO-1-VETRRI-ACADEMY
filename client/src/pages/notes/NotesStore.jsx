@@ -95,7 +95,9 @@ export default function NotesStore() {
   });
 
   const allNotes = data?.notes;
-  const classNotes = useMemo(() => (allNotes || []).filter((n) => n.classLevel === classLevel && LEVELS.includes(n.classLevel)), [allNotes, classLevel]);
+  const classNotes = useMemo(() => (allNotes || []).filter((note) => (
+    note.classLevel === classLevel && (classLevel !== 10 || /^(maths?|mathematics)$/i.test(note.subject?.trim()))
+  )), [allNotes, classLevel]);
   const boardNotes = useMemo(
     () => (classLevel === 10 && board !== 'all' ? classNotes.filter((n) => n.edition === board || n.edition === 'both') : classNotes),
     [classNotes, classLevel, board],
@@ -124,7 +126,7 @@ export default function NotesStore() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <NotesShell title={CLASS_12_ENABLED ? 'Class 10 and 12 Maths E-book' : 'Class 10 Maths E-book'} stickyBar announce>
+      <NotesShell title={COPY.sampleSection.book.cbse} stickyBar announce>
         <section className="ns-hero">
           <div className="ns-hero-copy">
             <span className="ns-eyebrow">{COPY.hero.eyebrow}</span>
@@ -181,13 +183,13 @@ export default function NotesStore() {
                   <div className="ns-sample-actions">
                     <SampleLink source="section" board={id} className="ns-button ns-button-quiet"><BookOpen size={20} aria-hidden="true" /> {COPY.hero.sample}</SampleLink>
                     <a className="ns-button ns-button-text" href={file.downloadUrl} download={file.downloadName}><Download size={19} aria-hidden="true" /> {COPY.hero.download(size)}</a>
+                    <BuyButton edition={id} aria-label={`Buy ${book}`} />
                   </div>
                   <p className="ns-sample-fallback">{COPY.sampleSection.notStarting} <a href={file.url} target="_blank" rel="noreferrer">{COPY.sampleSection.openNewTab}</a></p>
                 </article>
               );
             })}
           </div>
-          <div className="ns-sample-buy"><BuyButton /></div>
         </section>
 
         <section className="ns-what" aria-label={COPY.what.ariaLabel}>
@@ -240,7 +242,7 @@ export default function NotesStore() {
               {BOARD_IDS.map((id) => <button key={id} type="button" aria-pressed={board === id} className={board === id ? 'is-active' : ''} onClick={() => { setBoard(id); setSubject('all'); }}>{t.boards[id]}</button>)}
             </div>
           )}
-          {subjects.length > 0 && (
+          {classLevel !== 10 && subjects.length > 0 && (
             <div className="ns-chips" role="group" aria-label={t.subjectLabel}>
               <button type="button" aria-pressed={subject === 'all'} className={subject === 'all' ? 'is-active' : ''} onClick={() => setSubject('all')}>{t.allSubjects}</button>
               {subjects.map((s) => <button key={s.name} type="button" aria-pressed={subject === s.name} className={subject === s.name ? 'is-active' : ''} onClick={() => setSubject(s.name)}>{s.name} <b>{s.count}</b></button>)}
@@ -250,8 +252,8 @@ export default function NotesStore() {
           {!allUnlocked && (
             <div className="ns-unlock-banner">
               <div>
-                <strong>{t.banner.title(classLevel)}</strong>
-                <span>{classLevel === 10 ? t.banner.textBoard : t.banner.textClass}</span>
+                <strong>{classLevel === 10 && t.boardNames[board] ? COPY.sampleSection.book[board] : t.banner.title}</strong>
+                <span>{t.banner.text}</span>
               </div>
               <BuyButton classLevel={classLevel} edition={board} />
             </div>

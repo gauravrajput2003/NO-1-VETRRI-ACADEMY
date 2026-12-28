@@ -18,6 +18,12 @@ const WHO = CLASS_12_ENABLED ? 'Class 10 and Class 12' : 'Class 10';
 
 // The buy button label. Change it here and every buy button on the notes pages changes.
 const BUY = 'Buy E-book';
+const BOOK_TITLES = {
+  cbse: '10th CBSE Mathematics e-book',
+  matric: '10th Matriculation Maths e-book',
+};
+
+export const ebookTitle = (classLevel, edition) => Number(classLevel) === 10 ? BOOK_TITLES[edition] : `Class ${classLevel} e-book`;
 
 export const COPY = {
   buy: { label: BUY },
@@ -28,9 +34,9 @@ export const COPY = {
 
   // ── Landing: hero ──────────────────────────────────────────────────────────
   hero: {
-    eyebrow: `${WHO.toUpperCase()} · BOARD EXAM NOTES`,
-    h1: ['Clear notes for your board exams.', 'Simple. Complete. Easy to revise.'],
-    sub: `Study notes for ${WHO}, made with experienced teachers. Learn each chapter, see solved examples, and practice questions. All in one place on your phone.`,
+    eyebrow: 'NO.1 VETTRI ACADEMY',
+    h1: [BOOK_TITLES.cbse, BOOK_TITLES.matric],
+    sub: 'Revise chapter by chapter with mind maps, worked examples and practice questions.',
     sample: 'Try free sample',
     download: (size) => `Download PDF (${size})`,
     helper: 'Free. No sign-up. Opens right away.',
@@ -45,17 +51,11 @@ export const COPY = {
     ariaLabel: 'What is this?',
     items: [
       { icon: 'users', title: 'Who is it for?', text: `Students of ${WHO} (CBSE and Matriculation).` },
-      { icon: 'book', title: 'What do you get?', text: 'The E-book for every subject in your class, to read on your phone.' },
+      { icon: 'book', title: 'What do you get?', text: 'The Mathematics e-book for your board, ready to read on your phone.' },
       { icon: 'card', title: 'How do you pay?', text: 'Pay with any UPI app. Send us the payment screenshot.' },
       { icon: 'clock', title: 'When can you read?', text: 'As soon as we confirm your payment.' },
     ],
     usually: (time) => ` Usually ${time}.`, // added to the last item only when "verificationTime" is set in Settings
-  },
-
-  // "How you get your E-book": shown on checkout and the success screen, repeated in the FAQ.
-  delivery: {
-    title: 'How you get your E-book',
-    steps: ['Pay with any UPI app.', 'Send us your payment screenshot.', 'We check your payment. Your E-book opens in your account automatically after we confirm it.'],
   },
 
   strip: ['LEARN THE LESSON', 'SEE THE SOLUTION', 'PRACTICE WELL'],
@@ -78,7 +78,6 @@ export const COPY = {
     ],
     // Kept general on purpose: confirm the real contents for other subjects before making this more specific.
     other: [
-      { icon: 'library', title: 'All subjects in one place', text: 'Notes for your class, sorted by subject.' },
       { icon: 'sigma', title: 'Important points and formulas', text: 'Revise the key points quickly.' },
       { icon: 'list', title: 'Solved examples', text: 'Step-by-step answers, so you learn the method.' },
       { icon: 'target', title: 'Practice questions', text: 'Practice before the exam.' },
@@ -88,18 +87,17 @@ export const COPY = {
   // ── Landing: store ─────────────────────────────────────────────────────────
   store: {
     eyebrow: 'THE NOTES STORE',
-    titleLine1: 'Choose your class.',
-    titleLine2: 'Find your notes.',
+    titleLine1: 'Choose your',
+    titleLine2: 'Mathematics e-book.',
     classLabel: 'Choose your class',
     boardLabel: 'Choose your board',
     subjectLabel: 'Filter by subject',
     boards: { all: 'All', cbse: 'CBSE', matric: 'Matriculation' },
     boardNames: { cbse: 'CBSE', matric: 'Matriculation', both: 'All boards' },
-    allSubjects: 'All subjects',
+    allSubjects: 'Show everything',
     banner: {
-      title: (n) => `Very affordable price: get the full Class ${n} E-book`,
-      textBoard: 'One payment opens every subject in your board. Start reading after we confirm your payment.',
-      textClass: 'One payment opens every subject in your class. Start reading after we confirm your payment.',
+      title: 'Pay with UPI',
+      text: 'Read or download your e-book from My Notes after we confirm your payment.',
     },
     badgeLocked: 'Opens after payment',
     badgeOpen: 'Open',
@@ -122,11 +120,9 @@ export const COPY = {
   // ── Landing: why choose ────────────────────────────────────────────────────
   value: {
     eyebrow: 'WHY CHOOSE THESE NOTES',
-    titleLine1: 'One payment.',
-    titleLine2: 'Every subject in your class.',
+    titleLine1: 'One e-book.',
+    titleLine2: 'For your board.',
     lines: [
-      'All subjects in your class open with one payment',
-      'New notes added by the academy appear in your account',
       'Read on your phone, any time, as many times as you like',
       'Made with teachers. Vettri Academy, since 2003.',
     ],
@@ -164,7 +160,7 @@ export const COPY = {
     sample: ['Can I see a sample first?', 'Yes. Tap Try free sample at the top of this page. It is free and needs no sign-up.'],
     how: ['How do I get my E-book?', '1. Pay with any UPI app. 2. Send us your payment screenshot. 3. We check your payment. Your E-book opens in your account automatically after we confirm it.'],
     why: ['Why do I need to send a screenshot?', 'We check each payment to keep it safe. After we confirm it, your E-book opens in your account by itself. You do not need to do anything else.'],
-    afterPay: ['What do I get after I pay?', 'The full E-book for your class and board, and new notes the academy adds later.'],
+    afterPay: ['What do I get after I pay?', 'The Mathematics e-book for the board you selected.'],
     howLong: ['How long until I can read?'],
     howLongTime: (time) => `We check each payment. It is usually ${time}.`,
     howLongDefault: 'We confirm payments as fast as we can. If it is urgent, message us on WhatsApp.',
@@ -175,12 +171,12 @@ export const COPY = {
     parent: ['I am a parent. How do I buy for my child?', "You can pay from your phone. Use your child's name and number to make the account. Your child can then log in and read."],
   },
 
-  footer: { line: 'Since 2003', help: 'Need help?', whatsapp: 'Message us on WhatsApp', floating: 'Need help?', floatingAria: 'Message us on WhatsApp' },
+  footer: { help: 'For any issue in accessing the app, WhatsApp here', whatsapp: 'Message us on WhatsApp', floating: 'Need help?', floatingAria: 'Message us on WhatsApp' },
   sticky: { sample: 'Try free sample', whatsappAria: 'Message us on WhatsApp' },
 
   // â”€â”€ Free sample: announcement bar, sample section, reader â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   announce: {
-    text: (n) => `Get the full CBSE Maths E-book. Not sure yet? Try ${n} pages free.`,
+    text: (n) => `${BOOK_TITLES.cbse} · Try ${n} pages free.`,
     sample: 'Try free sample',
     dismiss: 'Close this message',
   },
@@ -189,11 +185,11 @@ export const COPY = {
     title: 'Read before you buy.',
     text: (n) => `Try ${n} pages of the real book for free.`,
     textBoth: 'Try the real books for free. Pick your board.',
-    cardTitle: (book) => `Class 10 ${book}`,
+    cardTitle: (book) => book,
     cardMeta: (n, size) => `${n} pages · ${size} · Free`,
-    book: { cbse: 'CBSE Maths', matric: 'Matriculation Maths' },
+    book: BOOK_TITLES,
     previewAlt: (book) => `First page of the ${book} sample book`,
-    meta: (book, n, size) => `Class 10 ${book} · ${n} pages · ${size}`,
+    meta: (book, n, size) => `${book} · ${n} pages · ${size}`,
     notStarting: 'Download not starting?',
     openNewTab: 'Open in a new tab',
     matricTitle: 'Sample for Matriculation is coming soon.',
@@ -227,7 +223,6 @@ export const COPY = {
     question: 'Hi No.1 Vettri Academy, I have a question about the notes.',
     soon: (n) => `Hi No.1 Vettri Academy, please tell me when the Class ${n} notes are ready.`,
     price: (n) => `Hi No.1 Vettri Academy, please tell me the price of the Class ${n} notes.`,
-    paid: (n, orderId, name, phone) => `Hi No.1 Vettri Academy, I have paid for the Class ${n} E-book. My Order ID is ${orderId} (name: ${name}, phone: ${phone}). Please check my payment.`,
     order: (orderId, phone) => `Hi No.1 Vettri Academy, I want to know about my order ${orderId} (${phone}).`,
     forgot: 'Hi No.1 Vettri Academy, I forgot my notes password. Please send me a temporary password.',
   },
@@ -236,14 +231,12 @@ export const COPY = {
   checkout: {
     tabTitle: 'Get your notes',
     backToNotes: 'Back to notes',
-    title: (n) => `${BUY} · Class ${n}`,
+    title: 'Buy your Mathematics e-book',
     stepsAria: 'Steps',
-    steps: ['Choose class', 'Pay', 'Send screenshot', 'Done'],
-    step1: 'Step 1. Choose your class',
+    steps: ['E-book', 'Pay', 'Send screenshot', 'Done'],
+    step1: 'Step 1. Choose your e-book',
     classCard: (n) => `Class ${n}`,
-    classCardSub: 'All subjects',
     boardTitle: 'Your board',
-    boardCard: (label) => `Class 10 · ${label} notes`,
     boardHint: 'Choose the board your school follows.',
     detailsTitle: 'Student details',
     detailsHint: 'Parents can fill this in. Use your child’s name and mobile number.',
@@ -256,8 +249,6 @@ export const COPY = {
       namePlaceholder: 'Name of the student',
       phone: 'Mobile number (WhatsApp)',
       phonePlaceholder: '10-digit number',
-      email: 'Email',
-      optional: '(optional)',
       createPassword: 'Create a password',
       password: 'Password',
       passwordPlaceholder: 'At least 6 characters',
@@ -277,10 +268,8 @@ export const COPY = {
     ownedTitle: 'You already have this E-book',
     openMyNotes: 'Open My Notes',
     amountLabel: 'Amount to pay',
-    amountFor: (n, board) => `Class ${n}${board ? ` · ${board}` : ''} · all subjects`,
     qrAlt: 'UPI QR code for No.1 Vettri Academy',
-    qrMissing: 'The QR code is not set. Please use the UPI ID below.',
-    qrCaption: 'Scan with any UPI app',
+    qrCaption: 'On another device? Scan with any UPI app.',
     openUpi: 'Open in UPI app',
     upiIdLabel: 'UPI ID',
     copy: 'Copy',
@@ -288,8 +277,8 @@ export const COPY = {
     copyAria: 'Copy UPI ID',
     copyFailed: 'Could not copy. Please copy the UPI ID yourself.',
     payee: 'Payee name',
-    paySteps: (amount) => [`Pay exactly ₹${amount}.`, 'Take a screenshot of the payment success screen.', 'Come back here and send it in the next step.'],
-    paid: 'I have paid. Send screenshot',
+    payInstructions: (amount) => `Pay ₹${amount}, then upload a screenshot of the successful payment here.`,
+    paid: 'Upload payment screenshot',
     back: 'Back',
     step3: 'Step 3. Send your payment screenshot',
     dropEmpty: 'Tap to choose your screenshot (up to 5 MB)',
