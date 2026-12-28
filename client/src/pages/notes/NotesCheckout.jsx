@@ -10,21 +10,11 @@ import { compressImage, formatBytes } from '../../utils/imageCompress';
 import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
 import { useNotesSettings } from './useNotesSettings';
-import { COPY, boardName } from './notesCopy';
-import { CLASS_12_ENABLED } from './notesConfig';
+import { COPY, ebookTitle } from './notesCopy';
+import { CLASS_12_ENABLED, NOTES_SUPPORT_NUMBER, checkoutPayment } from './notesConfig';
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const C = COPY.checkout;
-
-// "How you get your E-book": the same three steps as the FAQ, in plain words.
-function DeliveryBox() {
-  return (
-    <aside className="ns-delivery" aria-label={COPY.delivery.title}>
-      <h2>{COPY.delivery.title}</h2>
-      <ol>{COPY.delivery.steps.map((line) => <li key={line}>{line}</li>)}</ol>
-    </aside>
-  );
-}
 
 function Stepper({ step }) {
   return (
@@ -43,7 +33,7 @@ function AccountForm({ onReady }) {
   const [mode, setMode] = useState('register');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', phone: '', password: '' });
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
   const A = C.account;
 
@@ -62,7 +52,7 @@ function AccountForm({ onReady }) {
     setError('');
     setBusy(true);
     try {
-      if (mode === 'register') await register({ name: form.name, phone: form.phone, email: form.email, password: form.password });
+      if (mode === 'register') await register(form);
       else await login({ phone: form.phone, password: form.password });
       onReady?.();
     } catch (cause) {
@@ -81,9 +71,6 @@ function AccountForm({ onReady }) {
         <label>{A.name}<input value={form.name} onChange={set('name')} autoComplete="name" required minLength={2} placeholder={A.namePlaceholder} /></label>
       )}
       <label>{A.phone}<input value={form.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" required placeholder={A.phonePlaceholder} /></label>
-      {mode === 'register' && (
-        <label>{A.email} <small>{A.optional}</small><input type="email" value={form.email} onChange={set('email')} autoComplete="email" placeholder="you@example.com" /></label>
-      )}
       <label>{mode === 'register' ? A.createPassword : A.password}<input type="password" value={form.password} onChange={set('password')} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={6} placeholder={A.passwordPlaceholder} /></label>
       <p className="ns-hint">{mode === 'register' ? A.hintNew : A.hintLogin}</p>
       {error && <p className="ns-error" role="alert">{error}</p>}
@@ -126,7 +113,8 @@ export default function NotesCheckout() {
     refetchOnWindowFocus: false,
   });
   const info = infoQuery.data;
-  const wa = whatsappLink(info?.whatsappNumber || settings.whatsappNumber, COPY.whatsapp.price(classLevel));
+  const payment = info?.priceSet ? checkoutPayment(info) : null;
+  const wa = whatsappLink(info?.whatsappNumber || settings.whatsappNumber || NOTES_SUPPORT_NUMBER, COPY.whatsapp.price(classLevel));
 
   const alreadyOwned = useMemo(() => {
     const owned = info?.ownedEditions || [];
@@ -136,7 +124,7 @@ export default function NotesCheckout() {
   const goToPay = () => { if (canContinue) setStep(2); };
 
   const copyUpi = async () => {
-    try { await navigator.clipboard.writeText(info.upiId); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { toast.error(C.copyFailed); }
+    try { await navigator.clipboard.writeText(payment.upiId); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { toast.error(C.copyFailed); }
   };
 
   const chooseFile = async (event) => {
@@ -173,33 +161,29 @@ export default function NotesCheckout() {
     } finally { setBusy(false); }
   };
 
-  const doneWa = done && whatsappLink(settings.whatsappNumber, COPY.whatsapp.paid(classLevel, done.order.orderId, student?.name, student?.phone));
-
   return (
     <NotesShell title={C.tabTitle} minimal>
       <section className="ns-checkout">
         <Link to="/notes#store" className="ns-back"><ArrowLeft size={16} /> {C.backToNotes}</Link>
-        <h1>{C.title(classLevel)}</h1>
+        <h1>{ebookTitle(classLevel, edition) || C.title}</h1>
         <Stepper step={step} />
-        {step < 4 && <DeliveryBox />}
 
         {step === 1 && (
           <div className="ns-panel">
             <h2>{C.step1}</h2>
-            <div className="ns-choice-row" role="radiogroup" aria-label="Class">
-              {(CLASS_12_ENABLED ? [10, 12] : [10]).map((level) => (
+            {CLASS_12_ENABLED && <div className="ns-choice-row" role="radiogroup" aria-label="Class">
+              {[10, 12].map((level) => (
                 <button key={level} type="button" role="radio" aria-checked={classLevel === level} className={classLevel === level ? 'is-active' : ''} onClick={() => { setClassLevel(level); if (level === 12) setEdition(''); }}>
-                  <strong>{C.classCard(level)}</strong><span>{C.classCardSub}</span>
+                  <strong>{C.classCard(level)}</strong>
                 </button>
               ))}
-            </div>
+            </div>}
             {needsBoard && (
               <>
-                <h3>{C.boardTitle}</h3>
                 <div className="ns-choice-row" role="radiogroup" aria-label={C.boardTitle}>
                   {['cbse', 'matric'].map((id) => (
                     <button key={id} type="button" role="radio" aria-checked={edition === id} className={edition === id ? 'is-active' : ''} onClick={() => setEdition(id)}>
-                      <strong>{COPY.store.boardNames[id]}</strong><span>{C.boardCard(COPY.store.boardNames[id])}</span>
+                      <strong>{ebookTitle(classLevel, id)}</strong>
                     </button>
                   ))}
                 </div>
@@ -239,21 +223,18 @@ export default function NotesCheckout() {
                 <Link className="ns-button ns-button-primary" to="/notes/my">{C.openMyNotes}</Link>
               </div>
             )}
-            {info?.priceSet && !info.pendingOrderId && !alreadyOwned && (
+            {payment && !info.pendingOrderId && !alreadyOwned && (
               <div className="ns-pay">
-                <div className="ns-pay-amount"><span>{C.amountLabel}</span><strong>₹{info.amount}</strong><small>{C.amountFor(classLevel, boardName(classLevel, edition))}</small></div>
-                <div className="ns-pay-qr">
-                  {info.qrImageUrl ? <img src={info.qrImageUrl} alt={C.qrAlt} /> : <p className="ns-hint">{C.qrMissing}</p>}
-                  <small>{C.qrCaption}</small>
-                </div>
+                <div className="ns-pay-amount"><span>{C.amountLabel}</span><strong>₹{info.amount}</strong><small>{ebookTitle(classLevel, edition)}</small></div>
                 <div className="ns-pay-details">
-                  {info.upiLink && <a className="ns-button ns-button-primary ns-upi-open" href={info.upiLink}><Smartphone size={18} /> {C.openUpi}</a>}
-                  {info.upiId && (
-                    <div className="ns-upi-id"><span>{C.upiIdLabel}</span><code>{info.upiId}</code><button type="button" onClick={copyUpi} aria-label={C.copyAria}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? C.copied : C.copy}</button></div>
+                  {payment.upiLink && <a className="ns-button ns-button-primary ns-upi-open" href={payment.upiLink}><Smartphone size={18} /> {C.openUpi}</a>}
+                  {payment.upiId && (
+                    <div className="ns-upi-id"><span>{C.upiIdLabel}</span><code>{payment.upiId}</code><button type="button" onClick={copyUpi} aria-label={copied ? C.copied : C.copyAria}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? C.copied : C.copy}</button></div>
                   )}
-                  {info.payeeName && <p className="ns-hint">{C.payee}: <b>{info.payeeName}</b></p>}
-                  <ol className="ns-pay-steps">{C.paySteps(info.amount).map((line) => <li key={line}>{line}</li>)}</ol>
+                  {(payment.payeeName || info.payeeName) && <p className="ns-hint">{C.payee}: <b>{payment.payeeName || info.payeeName}</b></p>}
                 </div>
+                {payment.qrImageUrl && <div className="ns-pay-qr"><img src={payment.qrImageUrl} alt={C.qrAlt} /><small>{C.qrCaption}</small></div>}
+                <p className="ns-pay-instructions">{C.payInstructions(info.amount)}</p>
                 <div className="ns-actions"><button type="button" className="ns-button ns-button-quiet" onClick={() => setStep(1)}><ArrowLeft size={17} /> {C.back}</button><button type="button" className="ns-button ns-button-primary" onClick={() => setStep(3)}>{C.paid} <ArrowRight size={18} /></button></div>
               </div>
             )}
@@ -290,10 +271,8 @@ export default function NotesCheckout() {
             <p>{C.doneText(done.verificationHours)}</p>
             <code className="ns-order-id">{done.order.orderId}</code>
             <div className="ns-actions ns-actions-center">
-              {doneWa && <a className="ns-button ns-button-primary" href={doneWa} target="_blank" rel="noreferrer"><MessageCircle size={18} /> {C.messageUs}</a>}
-              <Link className="ns-button ns-button-quiet" to="/notes/my">{C.seeStatus}</Link>
+              <Link className="ns-button ns-button-primary" to="/notes/my">{C.seeStatus}</Link>
             </div>
-            <DeliveryBox />
             <p className="ns-hint">{C.doneHint(student?.phone)}</p>
           </div>
         )}

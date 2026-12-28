@@ -8,6 +8,35 @@ import meta from './sampleMeta.json';
  */
 export const CLASS_12_ENABLED = false;
 
+export const NOTES_SUPPORT_NUMBER = '919047758389';
+export const NOTES_SUPPORT_DISPLAY = '+91 90477 58389';
+
+const ACADEMY_UPI_ID = '9047758389@sib';
+const ACADEMY_QR = '/notes/cbsemaths/academy-upi-qr.png';
+const LEGACY_ACADEMY_QR = '/notes/cbsemaths/payment-qr.jpeg';
+
+export function checkoutPayment(info) {
+  const configuredId = info.upiId?.trim();
+  const configuredQr = info.qrImageUrl;
+  if (configuredId && configuredId.toLowerCase() !== ACADEMY_UPI_ID) {
+    // Never pair a different merchant's UPI ID with the academy QR.
+    return {
+      upiId: configuredId,
+      upiLink: info.upiLink,
+      qrImageUrl: [ACADEMY_QR, LEGACY_ACADEMY_QR].includes(configuredQr) ? '' : configuredQr,
+    };
+  }
+
+  const payeeName = 'Vettri Academy';
+  const params = new URLSearchParams({ pa: ACADEMY_UPI_ID, pn: payeeName, am: String(info.amount), cu: 'INR' });
+  return {
+    upiId: ACADEMY_UPI_ID,
+    upiLink: `upi://pay?${params.toString().replace(/\+/g, '%20')}`,
+    qrImageUrl: configuredId && configuredQr && configuredQr !== LEGACY_ACADEMY_QR ? configuredQr : ACADEMY_QR,
+    payeeName,
+  };
+}
+
 /**
  * Free sample files. The numbers (size, pages, hashes) are READ FROM THE REAL FILE by
  * `npm run optimize:sample` and stored in sampleMeta.json. They are not typed in by hand.

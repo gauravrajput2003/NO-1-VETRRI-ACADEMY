@@ -9,7 +9,7 @@ import { compressImage } from '../../utils/imageCompress';
 import NotesShell from './NotesShell';
 import { useNotesAuth } from './NotesAuthContext';
 import { useNotesSettings } from './useNotesSettings';
-import { COPY, boardName } from './notesCopy';
+import { COPY, boardName, ebookTitle } from './notesCopy';
 import BuyButton from './BuyButton';
 import { CLASS_12_ENABLED } from './notesConfig';
 
@@ -81,7 +81,7 @@ function OrderBanner({ order }) {
   const [utr, setUtr] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const label = A.orderClass(order.classLevel, boardName(order.classLevel, order.edition));
+  const label = ebookTitle(order.classLevel, order.edition) || A.orderClass(order.classLevel, boardName(order.classLevel, order.edition));
   const wa = whatsappLink(settings.whatsappNumber, COPY.whatsapp.order(order.orderId, student?.phone));
 
   const pick = async (event) => {

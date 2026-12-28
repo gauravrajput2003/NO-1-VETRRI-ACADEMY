@@ -3,11 +3,10 @@ import { Link, NavLink } from 'react-router-dom';
 import { Menu, MessageCircle, UserRound, X } from 'lucide-react';
 import academyLogo from './academy-logo-96.webp';
 import { whatsappLink } from '../../services/notesApi';
-import { useNotesSettings } from './useNotesSettings';
 import { useNotesAuth } from './NotesAuthContext';
 import BuyButton, { checkoutPath } from './BuyButton';
 import SampleLink from './SampleLink';
-import { SAMPLE_FILES } from './notesConfig';
+import { NOTES_SUPPORT_DISPLAY, NOTES_SUPPORT_NUMBER, SAMPLE_FILES } from './notesConfig';
 import { COPY } from './notesCopy';
 import './notes-store.css';
 
@@ -22,9 +21,8 @@ const readClosed = () => { try { return sessionStorage.getItem(BAR_KEY) === '1';
  * Gold is used for the buy button only. The sample is a plain outlined / text link.
  */
 export default function NotesShell({ title, children, minimal = false, stickyBar = false, announce = false }) {
-  const settings = useNotesSettings();
   const { student } = useNotesAuth();
-  const help = whatsappLink(settings.whatsappNumber, COPY.whatsapp.help);
+  const help = whatsappLink(NOTES_SUPPORT_NUMBER, COPY.whatsapp.help);
   const [closed, setClosed] = useState(readClosed);
   const [menuOpen, setMenuOpen] = useState(false);
   const sample = SAMPLE_FILES.cbse;
@@ -84,8 +82,7 @@ export default function NotesShell({ title, children, minimal = false, stickyBar
       <footer className="ns-footer">
         <Link to="/" className="ns-brand"><img src={academyLogo} alt="" width="46" height="46" /><span>No.1 Vettri Academy<small>{COPY.brand.tagline}</small></span></Link>
         <span>
-          {COPY.footer.line}
-          {help && <> · {COPY.footer.help} <a className="ns-footer-wa" href={help} target="_blank" rel="noreferrer">{COPY.footer.whatsapp}</a></>}
+          {COPY.footer.help} <a className="ns-footer-wa" href={help} target="_blank" rel="noreferrer">{NOTES_SUPPORT_DISPLAY}</a>
         </span>
       </footer>
 
